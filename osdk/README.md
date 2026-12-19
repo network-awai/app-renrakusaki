@@ -7,7 +7,7 @@
 - **Canonical Interface**: `gov.DomainGovernedArtifact` (zero local interface duplication)
 - **Canonical Parent Target**: `oac.SekaiShushuDomain`
 - **Cross-Ontology Links (2)**: `renrakusakiContactsToRepositoryAnchor` -> `gov.RepositoryAnchor`, `renrakusakiContactsToCanonicalParent` -> `oac.SekaiShushuDomain`
-- **Indexed Markdown Artifacts**: 2 (`osdk/docs-manifest.oac.kotoba`)
+- **Indexed Markdown Artifacts**: 1 (`osdk/docs-manifest.oac.kotoba`)
 
 ## Local ObjectTypes (6)
 - `ContactIdentity` (PK: `entityId`) — A person or entity record within the Renrakusaki contact network, serving as the central node for all contact-related data.
