@@ -3,6 +3,7 @@ import type { ObjectSet, Osdk } from "@osdk/client";
 import { useObjectSet, useOsdkFunction, useOsdkObjects } from "@osdk/react";
 import { ContactGroup, EmailAddress, Organization, Person, PhoneNumber, findPersonByEmail, findPersonByPhone, membersOfGroup } from "@renrakusaki/osdk";
 import { EMAIL_RE, href, phoneText, toE164 } from "../app/services.tsx";
+import { SearchField } from "@awai/ui/react";
 
 export type PeopleKind = { type: "all" } | { type: "trash" } | { type: "group"; groupId: string };
 type PersonObj = Osdk.Instance<Person>;
@@ -44,10 +45,7 @@ function AllPeople({ trash }: { trash: boolean }) {
   return (
     <div className="awai-stack">
       {!trash && (
-        <div className="awai-search" role="search">
-          <label htmlFor="p-search" className="awai-sr-only">連絡先を検索</label>
-          <input id="p-search" type="search" placeholder="名前・メール・電話番号で探す" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
+        <SearchField id="p-search" label="連絡先を検索" placeholder="名前・メール・電話番号で探す" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
       )}
       {(isEmail || isPhone) && exact.data && (
         <section aria-labelledby="p-exact">

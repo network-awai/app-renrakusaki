@@ -1,8 +1,12 @@
 export { ContactGroup } from './objects/ContactGroup.js';
 export { ContactIdentity } from './objects/ContactIdentity.js';
 export { ContactShare } from './objects/ContactShare.js';
+export { EmailAddress } from './objects/EmailAddress.js';
 export { FollowRelationship } from './objects/FollowRelationship.js';
-export { RepositoryAnchor } from './objects/RepositoryAnchor.js';
-export { SekaiShushuDomain } from './objects/SekaiShushuDomain.js';
+export { GroupMembership } from './objects/GroupMembership.js';
+export { File } from './objects/File.js';
 export { Organization } from './objects/Organization.js';
+export { Person } from './objects/Person.js';
+export { PhoneNumber } from './objects/PhoneNumber.js';
+export { PostalAddress } from './objects/PostalAddress.js';
 export { TransmissionConsent } from './objects/TransmissionConsent.js';

@@ -22,13 +22,15 @@
   },
   "dependencies": {
     "@noble/hashes": "1.8.0",
-    "@osdk/api": "2.96.0",
-    "@osdk/client": "2.96.0",
+    "@osdk/api": "2.101.0",
+    "@osdk/client": "2.101.0",
     "@osdk/foundry.admin": "2.94.0",
     "@osdk/foundry.core": "2.94.0",
-    "@osdk/react": "2.96.0",
+    "@osdk/react": "2.101.0",
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "@awai/ui": "file:./vendor/awai-ui",
+    "@osdk/react-components": "0.75.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "3.0.0-alpha.6",

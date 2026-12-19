@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { useOsdkAction, useOsdkObjects } from "@osdk/react";
 import { Organization, Person, createOrganization, deleteOrganization, updateOrganization } from "@renrakusaki/osdk";
-import { href, useRun, useServices } from "../app/services.tsx";
+import { href, useServices } from "../app/services.tsx";
+import { useValidatedAction } from "../app/useValidatedAction.ts";
 import { ConfirmDialog, Dialog } from "./Dialog.tsx";
 
 type Editing = { organizationId?: string; name: string; department: string; domain: string };
 
 export function OrgsView() {
   const { newId } = useServices();
-  const run = useRun();
   const { data: orgs } = useOsdkObjects(Organization, { orderBy: { name: "asc" } });
   const { data: people } = useOsdkObjects(Person, { where: { state: "active" } });
-  const create = useOsdkAction(createOrganization);
-  const update = useOsdkAction(updateOrganization);
-  const remove = useOsdkAction(deleteOrganization);
+  const create = useValidatedAction(useOsdkAction(createOrganization));
+  const update = useValidatedAction(useOsdkAction(updateOrganization));
+  const remove = useValidatedAction(useOsdkAction(deleteOrganization));
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<{ organizationId: string; name: string } | null>(null);
   const members = (oid: string) => (people ?? []).filter((p) => p.organizationId === oid);
@@ -26,8 +26,8 @@ export function OrgsView() {
       ...(editing.domain.trim() ? { domain: editing.domain.trim().toLowerCase() } : {}),
     };
     const ok = editing.organizationId
-      ? await run(() => update.applyAction({ objectToModifyParameter: editing.organizationId!, ...body } as never), "保存しました。")
-      : await run(() => create.applyAction({ organizationId: newId("org"), ...body } as never), "会社を追加しました。");
+      ? await update.run({ objectToModifyParameter: editing.organizationId!, ...body }, "保存しました。")
+      : await create.run({ organizationId: newId("org"), ...body }, "会社を追加しました。");
     if (ok) setEditing(null);
   };
 
@@ -88,7 +88,7 @@ export function OrgsView() {
           confirmLabel="削除"
           destructive
           onCancel={() => setDeleting(null)}
-          onConfirm={() => void run(() => remove.applyAction({ objectToDeleteParameter: deleting.organizationId } as never), "削除しました。").then(() => setDeleting(null))}
+          onConfirm={() => void remove.run({ objectToDeleteParameter: deleting.organizationId }, "削除しました。").then((ok) => ok && setDeleting(null))}
         />
       )}
     </div>

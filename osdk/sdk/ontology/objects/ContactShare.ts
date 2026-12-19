@@ -1,7 +1,8 @@
 import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
-import type { ContactIdentity } from './ContactIdentity.js';
+import type { Person } from './Person.js';
+import type { TransmissionConsent } from './TransmissionConsent.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -17,32 +18,20 @@ import type {
 
 export namespace ContactShare {
   export type PropertyKeys =
-    | 'canonicalTargetId'
-    | 'createdAt'
-    | 'egressPermitted'
-    | 'entityId'
-    | 'executionMode'
-    | 'governanceStatus'
-    | 'isRevoked'
-    | 'ontologyVerificationState'
-    | 'repositoryAnchorId'
-    | 'sharedAt'
-    | 'sharedBy'
-    | 'sharedWith'
-    | 'updatedAt'
-    | 'validationDigest';
+    'consentId' | 'createdAt' | 'personId' | 'recipientAddress' | 'shareId' | 'state' | 'updatedAt';
 
   export interface Links {
-    readonly sharedIdentity: $SingleLinkAccessor<ContactIdentity>;
+    readonly consent: $SingleLinkAccessor<TransmissionConsent>;
+    readonly person: $SingleLinkAccessor<Person>;
   }
 
   export interface Props {
     /**
      *   property status: active
      *
-     *   display name: 'CanonicalTargetId'
+     *   display name: 'ConsentId'
      */
-    readonly canonicalTargetId: $PropType['string'] | undefined;
+    readonly consentId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -52,75 +41,33 @@ export namespace ContactShare {
     /**
      *   property status: active
      *
-     *   display name: 'EgressPermitted'
+     *   display name: 'PersonId'
      */
-    readonly egressPermitted: $PropType['boolean'] | undefined;
+    readonly personId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'EntityId'
+     *   display name: 'RecipientAddress'
      */
-    readonly entityId: $PropType['string'];
+    readonly recipientAddress: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'ExecutionMode'
+     *   display name: 'ShareId'
      */
-    readonly executionMode: $PropType['string'] | undefined;
+    readonly shareId: $PropType['string'];
     /**
      *   property status: active
      *
-     *   display name: 'GovernanceStatus'
+     *   display name: 'State'
      */
-    readonly governanceStatus: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'IsRevoked'
-     */
-    readonly isRevoked: $PropType['boolean'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'OntologyVerificationState'
-     */
-    readonly ontologyVerificationState: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'RepositoryAnchorId'
-     */
-    readonly repositoryAnchorId: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'SharedAt'
-     */
-    readonly sharedAt: $PropType['timestamp'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'SharedBy'
-     */
-    readonly sharedBy: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'SharedWith'
-     */
-    readonly sharedWith: $PropType['string'] | undefined;
+    readonly state: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
      *   display name: 'UpdatedAt'
      */
     readonly updatedAt: $PropType['timestamp'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'ValidationDigest'
-     */
-    readonly validationDigest: $PropType['string'] | undefined;
   }
   export type StrictProps = Props;
 
@@ -142,16 +89,16 @@ export interface ContactShare extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
   apiName: 'ContactShare';
-  primaryKeyApiName: 'entityId';
+  primaryKeyApiName: 'shareId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
     objectSet: ContactShare.ObjectSet;
     props: ContactShare.Props;
     linksType: ContactShare.Links;
     strictProps: ContactShare.StrictProps;
-    requiredProps: 'entityId';
+    requiredProps: 'shareId';
     apiName: 'ContactShare';
-    description: "A record tracking when and to whom a contact identity's data has been shared for audit and revocation purposes.";
+    description: 'Sharing a contact card with someone outside (external transmission, consent-gated). The host performs the transfer; the record holds no card content.';
     displayName: 'Contact Share';
     icon: {
       type: 'blueprint';
@@ -159,25 +106,22 @@ export interface ContactShare extends $ObjectTypeDefinition {
       name: 'cube';
     };
     implements: [];
-    interfaceMap: {
-      'gov.DomainGovernedArtifact': {};
-    };
-    inverseInterfaceMap: {
-      'gov.DomainGovernedArtifact': {};
-    };
+    interfaceMap: {};
+    inverseInterfaceMap: {};
     links: {
-      sharedIdentity: $ObjectMetadata.Link<ContactIdentity, false>;
+      consent: $ObjectMetadata.Link<TransmissionConsent, false>;
+      person: $ObjectMetadata.Link<Person, false>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'entityId';
+    primaryKeyApiName: 'shareId';
     primaryKeyType: 'string';
     properties: {
       /**
        *   property status: active
        *
-       *   display name: 'CanonicalTargetId'
+       *   display name: 'ConsentId'
        */
-      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
+      consentId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -187,79 +131,37 @@ export interface ContactShare extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'EgressPermitted'
+       *   display name: 'PersonId'
        */
-      egressPermitted: $PropertyDef<'boolean', 'nullable', 'single'>;
+      personId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'EntityId'
+       *   display name: 'RecipientAddress'
        */
-      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
+      recipientAddress: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'ExecutionMode'
+       *   display name: 'ShareId'
        */
-      executionMode: $PropertyDef<'string', 'nullable', 'single'>;
+      shareId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'GovernanceStatus'
+       *   display name: 'State'
        */
-      governanceStatus: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'IsRevoked'
-       */
-      isRevoked: $PropertyDef<'boolean', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'OntologyVerificationState'
-       */
-      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'RepositoryAnchorId'
-       */
-      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'SharedAt'
-       */
-      sharedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'SharedBy'
-       */
-      sharedBy: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'SharedWith'
-       */
-      sharedWith: $PropertyDef<'string', 'nullable', 'single'>;
+      state: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
        *   display name: 'UpdatedAt'
        */
       updatedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'ValidationDigest'
-       */
-      validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
     };
     rid: 'ri.ContactShare';
     status: 'ACTIVE';
-    titleProperty: 'entityId';
+    titleProperty: 'shareId';
     type: 'object';
     visibility: undefined;
   };
@@ -269,7 +171,7 @@ export const ContactShare = {
   type: 'object',
   apiName: 'ContactShare',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'entityId',
+  primaryKeyApiName: 'shareId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
     rid: 'ri.ContactShare',

@@ -2,98 +2,100 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { ACTION_BINDINGS, CROSS_ONTOLOGY_MODE, ONTOLOGY_RID, type ActionApiName } from "./constants.mts";
-import { computeValidationDigest, createDomainOsdkRuntime, getSchemaSummary } from "./runtime.mts";
+import {
+  ONTOLOGY_RID,
+  REPO_META_ACTION_BINDINGS,
+  REPO_META_OBJECT_TYPE_PRIMARY_KEYS,
+  REPO_META_ONTOLOGY_RID,
+  type RepoMetaActionApiName,
+} from "./constants.mts";
+import { computeValidationDigest, createRepoMetaRuntime, getSchemaSummary } from "./runtime.mts";
+import { USER_MODEL } from "./user-model.mts";
 
 const osdkDir = import.meta.dirname;
+const REPO_META_TYPES = Object.keys(REPO_META_OBJECT_TYPE_PRIMARY_KEYS);
 
 describe("network-awai/app-renrakusaki Palantir OSDK & Kotoba OaC", () => {
-  it("matches compiled ontology IR, generated SDK manifest, and Kotoba OaC companion", () => {
-    const manifest = JSON.parse(readFileSync(join(osdkDir, "sdk-manifest.json"), "utf8")) as {
-      ontologyRid: string;
-      ontologySha256: string;
-      sdkTreeSha256: string;
-      fileCount: number;
-    };
+  it("user and repo-meta ontologies compile to separate checked-in IR, metadata and SDK manifests", () => {
+    const userManifest = JSON.parse(readFileSync(join(osdkDir, "sdk-manifest.json"), "utf8")) as { ontologyRid: string; ontologySha256: string; sdkTreeSha256: string };
+    const metaManifest = JSON.parse(readFileSync(join(osdkDir, "repo-meta", "sdk-manifest.json"), "utf8")) as { ontologyRid: string; sdkTreeSha256: string };
+    assert.equal(userManifest.ontologyRid, ONTOLOGY_RID);
+    assert.equal(metaManifest.ontologyRid, REPO_META_ONTOLOGY_RID);
+    assert.match(userManifest.ontologySha256, /^[0-9a-f]{64}$/);
+    assert.notEqual(userManifest.sdkTreeSha256, metaManifest.sdkTreeSha256);
+
     const summary = getSchemaSummary();
-
-    assert.equal(manifest.ontologyRid, ONTOLOGY_RID);
-    assert.match(manifest.ontologySha256, /^[0-9a-f]{64}$/);
-    assert.match(manifest.sdkTreeSha256, /^[0-9a-f]{64}$/);
-    assert.ok(manifest.fileCount >= 6);
-    assert.ok(summary.objectTypes.length >= 3);
-    assert.ok(summary.actionTypes.length >= 3);
-    assert.ok(summary.linkTypes.length >= 2);
+    assert.deepEqual([...summary.user.objectTypes].sort(), USER_MODEL.objects.map((o) => o.apiName).sort());
+    assert.deepEqual([...summary.user.actionTypes].sort(), USER_MODEL.actions.map((a) => a.apiName).sort());
+    assert.equal(summary.user.linkTypes.length, USER_MODEL.links.length);
+    assert.deepEqual([...summary.repoMeta.objectTypes].sort(), [...REPO_META_TYPES].sort());
     assert.equal(summary.kotobaOacPresent, true);
-
     const oacTxt = readFileSync(join(osdkDir, "ontology.oac.kotoba"), "utf8");
     assert.match(oacTxt, /\(:schema-version "kotoba\/oac\/v1"\)/);
-
-    if (CROSS_ONTOLOGY_MODE) {
-      assert.equal(summary.interfaceTypes.length, 0, "Zero duplicate local interfaces in cross-ontology mode");
-      assert.ok(summary.importedInterfaceTypes.includes("gov.DomainGovernedArtifact"));
-      assert.ok(summary.importedObjectTypes.includes("gov.RepositoryAnchor"));
-      assert.ok(summary.crossOntologyLinks.length >= 2, "Expected >= 2 cross-ontology defineLinks");
-      assert.equal(summary.docsManifestPresent, true);
-      assert.match(oacTxt, /\(:imports \[/);
-    }
   });
 
-  it("enforces VALIDATE_ONLY -> VALIDATE_AND_EXECUTE and Green-Cross fail-closed", () => {
-    const runtime = createDomainOsdkRuntime();
-    const firstAction = Object.keys(ACTION_BINDINGS)[0] as ActionApiName;
-    const binding = ACTION_BINDINGS[firstAction];
-
-    // Reject missing primary key fail-closed
-    const badPk = runtime.executeAction(firstAction, "VALIDATE_ONLY", { egressPermitted: false });
-    assert.equal(badPk.ok, false);
-
-    // Reject egressPermitted=true fail-closed (ADR-2608130100)
-    const badEgress = runtime.executeAction(firstAction, "VALIDATE_ONLY", {
-      [binding.primaryKey]: "id-1",
-      egressPermitted: true,
-    });
-    assert.equal(badEgress.ok, false);
-
-    // Reject secret leak (ADR-0093)
-    const badSecretKey = runtime.executeAction(firstAction, "VALIDATE_ONLY", {
-      [binding.primaryKey]: "id-secret-key",
-      egressPermitted: false,
-      token: "synthetic-redacted-key",
-    });
-    assert.equal(badSecretKey.ok, false);
-
-    const badSecretVal = runtime.executeAction(firstAction, "VALIDATE_ONLY", {
-      [binding.primaryKey]: "id-secret-val",
-      egressPermitted: false,
-      note: ["ghp", "syntheticTest00000000000000000"].join("_"),
-    });
-    assert.equal(badSecretVal.ok, false);
-
-    // Pass VALIDATE_ONLY then VALIDATE_AND_EXECUTE
-    const payload: Record<string, unknown> = {
-      [binding.primaryKey]: "id-valid-001",
-      egressPermitted: false,
-      executionMode: "VALIDATE_ONLY",
-      governanceStatus: "admitted",
-      createdAt: "2026-12-15T00:00:00.000Z",
-    };
-    const digest = computeValidationDigest(payload);
-    payload.validationDigest = digest;
-
-    const dry = runtime.executeAction(firstAction, "VALIDATE_ONLY", payload);
-    assert.equal(dry.ok, true);
-    assert.equal(runtime.listObjects(binding.objectType).length, 0);
-
-    const exec = runtime.executeAction(firstAction, "VALIDATE_AND_EXECUTE", {
-      ...payload,
-      executionMode: "VALIDATE_AND_EXECUTE",
-    });
-    assert.equal(exec.ok, true);
-    assert.equal(runtime.listObjects(binding.objectType).length, 1);
-
-    // Reject duplicate execution idempotency violation
-    const dup = runtime.executeAction(firstAction, "VALIDATE_AND_EXECUTE", payload);
-    assert.equal(dup.ok, false);
+  it("keeps repository-management types out of the user ontology", () => {
+    const summary = getSchemaSummary();
+    const forbidden = [
+      ...REPO_META_TYPES,
+      "MigrationPlan",
+      "WasmArtifact",
+      "TestSuite",
+      "ConformanceTestSuite",
+      "DependencyFloor",
+      "ModelProvenance",
+      "BotProfile",
+      "DeliveryPipeline",
+      "TrustReceipt",
+      "OtehonVerificationRun",
+    ];
+    for (const t of forbidden) assert.ok(!summary.user.objectTypes.includes(t), `${t} must live in repo-meta`);
+    assert.equal(summary.user.interfaceTypes.length, 0);
+    assert.ok(!summary.user.importedObjectTypes.includes("gov.RepositoryAnchor"));
+    // Governance imports stay with repo-meta.
+    assert.ok(summary.repoMeta.importedInterfaceTypes.includes("gov.DomainGovernedArtifact"));
+    assert.ok(summary.repoMeta.importedObjectTypes.includes("gov.RepositoryAnchor"));
+    assert.ok(summary.repoMeta.crossOntologyLinks.length >= 2);
   });
+
+  it("generated user SDK exposes every query type (Function)", () => {
+    const queriesIndex = readFileSync(join(osdkDir, "sdk", "ontology", "queries.ts"), "utf8");
+    for (const q of USER_MODEL.queries) assert.match(queriesIndex, new RegExp(`\\b${q.apiName}\\b`));
+    const meta = JSON.parse(readFileSync(join(osdkDir, "ontology-metadata.json"), "utf8")) as { queryTypes: Record<string, { output: { type: string } }> };
+    for (const q of USER_MODEL.queries) assert.equal(meta.queryTypes[q.apiName].output.type, "objectSet");
+  });
+
+  for (const actionApiName of Object.keys(REPO_META_ACTION_BINDINGS) as RepoMetaActionApiName[]) {
+    it(`repo-meta ${actionApiName}: VALIDATE_ONLY -> VALIDATE_AND_EXECUTE and Green-Cross fail-closed`, () => {
+      const runtime = createRepoMetaRuntime();
+      const binding = REPO_META_ACTION_BINDINGS[actionApiName];
+      assert.equal(runtime.executeAction(actionApiName, "VALIDATE_ONLY", { egressPermitted: false }).ok, false);
+      assert.equal(runtime.executeAction(actionApiName, "VALIDATE_ONLY", { [binding.primaryKey]: "id-1", egressPermitted: true }).ok, false);
+      assert.equal(
+        runtime.executeAction(actionApiName, "VALIDATE_ONLY", { [binding.primaryKey]: "id-2", egressPermitted: false, token: "synthetic-redacted" }).ok,
+        false,
+      );
+      assert.equal(
+        runtime.executeAction(actionApiName, "VALIDATE_ONLY", {
+          [binding.primaryKey]: "id-3",
+          egressPermitted: false,
+          note: ["ghp", "syntheticTest00000000000000000"].join("_"),
+        }).ok,
+        false,
+      );
+      const payload: Record<string, unknown> = {
+        [binding.primaryKey]: "id-valid-001",
+        egressPermitted: false,
+        executionMode: "VALIDATE_ONLY",
+        governanceStatus: "admitted",
+        createdAt: "2026-12-16T00:00:00.000Z",
+      };
+      payload.validationDigest = computeValidationDigest(payload);
+      assert.equal(runtime.executeAction(actionApiName, "VALIDATE_ONLY", payload).ok, true);
+      assert.equal(runtime.listObjects(binding.objectType).length, 0);
+      assert.equal(runtime.executeAction(actionApiName, "VALIDATE_AND_EXECUTE", { ...payload, executionMode: "VALIDATE_AND_EXECUTE" }).ok, true);
+      assert.equal(runtime.listObjects(binding.objectType).length, 1);
+      assert.equal(runtime.executeAction(actionApiName, "VALIDATE_AND_EXECUTE", payload).ok, false);
+    });
+  }
 });

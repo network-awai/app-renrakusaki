@@ -131,10 +131,25 @@ describe("Sharing (KOTOBA-164 consent)", () => {
     await t.user.click(await screen.findByRole("button", { name: "その他の操作" }));
     await t.user.click(screen.getByRole("button", { name: "連絡先を共有" }));
     await t.user.type(await screen.findByLabelText("共有する相手のメールアドレス"), "friend@example.com");
-    await t.user.click(screen.getByRole("button", { name: "次へ" }));
-    const consent = await screen.findByRole("dialog", { name: "この連絡先を共有しますか？" });
-    expect(within(within(consent).getByRole("list", { name: "共有する相手" })).getByText("friend@example.com")).toBeInTheDocument();
-    await t.user.click(within(consent).getByRole("button", { name: "同意して共有" }));
+    await t.user.click(screen.getByRole("button", { name: "共有を続ける" }));
+    const consent = await screen.findByRole("dialog", { name: "外部への送信の確認" });
+    expect(consent).toHaveClass("kotoba-client-consent");
+    expect(within(consent).getByText(/friend@example.com/)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const allow = within(consent).getByRole("button", { name: "許可する" });
+    expect(allow).toBeEnabled();
+    await new Promise<void>((resolve) => {
+      const fire = (type: string) => {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, view: window });
+        Object.defineProperty(event, "isTrusted", { value: true });
+        allow.dispatchEvent(event);
+      };
+      fire("pointerdown");
+      fire("mousedown");
+      fire("mouseup");
+      fire("click");
+      resolve();
+    });
     await waitLong(() => expect(t.store("ContactShare")).toHaveLength(1));
     const share = t.store("ContactShare")[0];
     expect(share).toMatchObject({ personId: "person-takahashi", recipientAddress: "friend@example.com", state: "queued" });
@@ -144,6 +159,7 @@ describe("Sharing (KOTOBA-164 consent)", () => {
     // Revoking the queued share from the detail screen.
     await t.user.click(await screen.findByRole("button", { name: "friend@example.com への共有を取り消す" }));
     await waitLong(() => expect(t.store("ContactShare")[0].state).toBe("revoked"));
+    document.querySelectorAll("dialog.kotoba-client-consent").forEach((d) => d.remove());
   });
 
   it("does not share or grant anything when the user stops at the consent step", async () => {
@@ -152,11 +168,13 @@ describe("Sharing (KOTOBA-164 consent)", () => {
     await t.user.click(await screen.findByRole("button", { name: "その他の操作" }));
     await t.user.click(screen.getByRole("button", { name: "連絡先を共有" }));
     await t.user.type(await screen.findByLabelText("共有する相手のメールアドレス"), "friend@example.com");
-    await t.user.click(screen.getByRole("button", { name: "次へ" }));
-    const consent = await screen.findByRole("dialog", { name: "この連絡先を共有しますか？" });
-    await t.user.click(within(consent).getByRole("button", { name: "やめる" }));
+    await t.user.click(screen.getByRole("button", { name: "共有を続ける" }));
+    const consent = await screen.findByRole("dialog", { name: "外部への送信の確認" });
+    expect(consent).toHaveClass("kotoba-client-consent");
+    within(consent).getByRole("button", { name: "許可しない" }).click();
     expect(t.store("TransmissionConsent")).toHaveLength(0);
     expect(t.store("ContactShare")).toHaveLength(0);
+    document.querySelectorAll("dialog.kotoba-client-consent").forEach((d) => d.remove());
   });
 
   it("the ontology refuses share-person without a consent", () => {
@@ -247,7 +265,7 @@ describe("Groups and organizations", () => {
     await t.user.click(screen.getByRole("button", { name: "保存" }));
     await waitLong(() => expect(t.store("ContactGroup").some((g) => g.name === "古い友だち")).toBe(true));
     await t.user.click(await screen.findByRole("button", { name: "古い友だち を削除" }));
-    await t.user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "削除" }));
+    await t.user.click(within((await screen.findAllByRole("dialog"))[0]).getByRole("button", { name: "削除" }));
     await waitLong(() => expect(t.store("ContactGroup").some((g) => g.name === "古い友だち")).toBe(false));
   });
 
@@ -263,8 +281,10 @@ describe("Groups and organizations", () => {
     await t.user.type(await screen.findByLabelText("部署"), "開発部");
     await t.user.click(screen.getByRole("button", { name: "保存" }));
     await waitLong(() => expect(t.store("Organization").find((o) => o.name === "見本電機")?.department).toBe("開発部"));
+    await screen.findByRole("button", { name: "見本電機 を削除" });
+    if (screen.queryByRole("dialog", { name: "会社を編集" })) await t.user.click(within(screen.getByRole("dialog", { name: "会社を編集" })).getByRole("button", { name: "やめる" }));
     await t.user.click(await screen.findByRole("button", { name: "見本電機 を削除" }));
-    await t.user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "削除" }));
+    await t.user.click(within((await screen.findAllByRole("dialog"))[0]).getByRole("button", { name: "削除" }));
     await waitLong(() => expect(t.store("Organization").some((o) => o.name === "見本電機")).toBe(false));
   });
 });
@@ -295,7 +315,7 @@ describe("Awai network identity and settings", () => {
     await t.user.click(await screen.findByRole("button", { name: "@watashi → @ichiro の記録を消す" }, { timeout: 4000 }));
     await waitLong(() => expect(t.store("FollowRelationship")).toHaveLength(0));
     await t.user.click(await screen.findByRole("button", { name: "@watashi を削除" }));
-    await t.user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "削除" }));
+    await t.user.click(within((await screen.findAllByRole("dialog"))[0]).getByRole("button", { name: "削除" }));
     await waitLong(() => expect(t.store("ContactIdentity").some((i) => i.handle === "watashi")).toBe(false));
     await waitLong(() => expect(t.prefs.get(SELF_IDENTITY_PREF)).toBeUndefined());
   });

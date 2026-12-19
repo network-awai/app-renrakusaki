@@ -1,7 +1,7 @@
 import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
-import type { ContactIdentity } from './ContactIdentity.js';
+import type { GroupMembership } from './GroupMembership.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -16,32 +16,13 @@ import type {
 } from '@osdk/client';
 
 export namespace ContactGroup {
-  export type PropertyKeys =
-    | 'canonicalTargetId'
-    | 'createdAt'
-    | 'egressPermitted'
-    | 'entityId'
-    | 'executionMode'
-    | 'governanceStatus'
-    | 'groupName'
-    | 'isArchived'
-    | 'memberCount'
-    | 'ontologyVerificationState'
-    | 'repositoryAnchorId'
-    | 'updatedAt'
-    | 'validationDigest';
+  export type PropertyKeys = 'createdAt' | 'description' | 'groupId' | 'kind' | 'name' | 'updatedAt';
 
   export interface Links {
-    readonly memberGroup: $SingleLinkAccessor<ContactIdentity>;
+    readonly memberships: GroupMembership.ObjectSet;
   }
 
   export interface Props {
-    /**
-     *   property status: active
-     *
-     *   display name: 'CanonicalTargetId'
-     */
-    readonly canonicalTargetId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -51,69 +32,33 @@ export namespace ContactGroup {
     /**
      *   property status: active
      *
-     *   display name: 'EgressPermitted'
+     *   display name: 'Description'
      */
-    readonly egressPermitted: $PropType['boolean'] | undefined;
+    readonly description: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'EntityId'
+     *   display name: 'GroupId'
      */
-    readonly entityId: $PropType['string'];
+    readonly groupId: $PropType['string'];
     /**
      *   property status: active
      *
-     *   display name: 'ExecutionMode'
+     *   display name: 'Kind'
      */
-    readonly executionMode: $PropType['string'] | undefined;
+    readonly kind: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'GovernanceStatus'
+     *   display name: 'Name'
      */
-    readonly governanceStatus: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'GroupName'
-     */
-    readonly groupName: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'IsArchived'
-     */
-    readonly isArchived: $PropType['boolean'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'MemberCount'
-     */
-    readonly memberCount: $PropType['integer'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'OntologyVerificationState'
-     */
-    readonly ontologyVerificationState: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'RepositoryAnchorId'
-     */
-    readonly repositoryAnchorId: $PropType['string'] | undefined;
+    readonly name: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
      *   display name: 'UpdatedAt'
      */
     readonly updatedAt: $PropType['timestamp'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'ValidationDigest'
-     */
-    readonly validationDigest: $PropType['string'] | undefined;
   }
   export type StrictProps = Props;
 
@@ -135,16 +80,16 @@ export interface ContactGroup extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
   apiName: 'ContactGroup';
-  primaryKeyApiName: 'entityId';
+  primaryKeyApiName: 'groupId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
     objectSet: ContactGroup.ObjectSet;
     props: ContactGroup.Props;
     linksType: ContactGroup.Links;
     strictProps: ContactGroup.StrictProps;
-    requiredProps: 'entityId';
+    requiredProps: 'groupId';
     apiName: 'ContactGroup';
-    description: 'A named collection of contact identities used for batch operations, sharing, and organizational grouping.';
+    description: 'A label / group of contacts (Google Contacts labels). System groups cannot be renamed or deleted.';
     displayName: 'Contact Group';
     icon: {
       type: 'blueprint';
@@ -152,25 +97,15 @@ export interface ContactGroup extends $ObjectTypeDefinition {
       name: 'cube';
     };
     implements: [];
-    interfaceMap: {
-      'gov.DomainGovernedArtifact': {};
-    };
-    inverseInterfaceMap: {
-      'gov.DomainGovernedArtifact': {};
-    };
+    interfaceMap: {};
+    inverseInterfaceMap: {};
     links: {
-      memberGroup: $ObjectMetadata.Link<ContactIdentity, false>;
+      memberships: $ObjectMetadata.Link<GroupMembership, true>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'entityId';
+    primaryKeyApiName: 'groupId';
     primaryKeyType: 'string';
     properties: {
-      /**
-       *   property status: active
-       *
-       *   display name: 'CanonicalTargetId'
-       */
-      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -180,73 +115,37 @@ export interface ContactGroup extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'EgressPermitted'
+       *   display name: 'Description'
        */
-      egressPermitted: $PropertyDef<'boolean', 'nullable', 'single'>;
+      description: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'EntityId'
+       *   display name: 'GroupId'
        */
-      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
+      groupId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'ExecutionMode'
+       *   display name: 'Kind'
        */
-      executionMode: $PropertyDef<'string', 'nullable', 'single'>;
+      kind: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'GovernanceStatus'
+       *   display name: 'Name'
        */
-      governanceStatus: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'GroupName'
-       */
-      groupName: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'IsArchived'
-       */
-      isArchived: $PropertyDef<'boolean', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'MemberCount'
-       */
-      memberCount: $PropertyDef<'integer', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'OntologyVerificationState'
-       */
-      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'RepositoryAnchorId'
-       */
-      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
+      name: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
        *   display name: 'UpdatedAt'
        */
       updatedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'ValidationDigest'
-       */
-      validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
     };
     rid: 'ri.ContactGroup';
     status: 'ACTIVE';
-    titleProperty: 'entityId';
+    titleProperty: 'name';
     type: 'object';
     visibility: undefined;
   };
@@ -256,7 +155,7 @@ export const ContactGroup = {
   type: 'object',
   apiName: 'ContactGroup',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'entityId',
+  primaryKeyApiName: 'groupId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
     rid: 'ri.ContactGroup',

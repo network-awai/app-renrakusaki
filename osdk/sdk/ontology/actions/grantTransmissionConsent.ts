@@ -11,38 +11,14 @@ import { $osdkMetadata } from '../../OntologyMetadata.js';
 export namespace grantTransmissionConsent {
   // Represents the definition of the parameters for the action
   export type ParamsDefinition = {
-    canonicalTargetId: {
-      displayName: 'CanonicalTargetId';
-      multiplicity: false;
-      nullable: true;
-      type: 'string';
-    };
-    consentScope: {
-      displayName: 'ConsentScope';
+    actionScope: {
+      displayName: 'ActionScope';
       multiplicity: false;
       nullable: false;
       type: 'string';
     };
-    createdAt: {
-      displayName: 'CreatedAt';
-      multiplicity: false;
-      nullable: false;
-      type: 'timestamp';
-    };
-    egressPermitted: {
-      displayName: 'EgressPermitted';
-      multiplicity: false;
-      nullable: false;
-      type: 'boolean';
-    };
-    entityId: {
-      displayName: 'EntityId';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
-    };
-    executionMode: {
-      displayName: 'ExecutionMode';
+    consentId: {
+      displayName: 'ConsentId';
       multiplicity: false;
       nullable: false;
       type: 'string';
@@ -53,44 +29,8 @@ export namespace grantTransmissionConsent {
       nullable: false;
       type: 'timestamp';
     };
-    governanceStatus: {
-      displayName: 'GovernanceStatus';
-      multiplicity: false;
-      nullable: false;
-      type: 'string';
-    };
-    grantedAt: {
-      displayName: 'GrantedAt';
-      multiplicity: false;
-      nullable: false;
-      type: 'timestamp';
-    };
-    isRevoked: {
-      displayName: 'IsRevoked';
-      multiplicity: false;
-      nullable: true;
-      type: 'boolean';
-    };
-    ontologyVerificationState: {
-      displayName: 'OntologyVerificationState';
-      multiplicity: false;
-      nullable: true;
-      type: 'string';
-    };
-    repositoryAnchorId: {
-      displayName: 'RepositoryAnchorId';
-      multiplicity: false;
-      nullable: true;
-      type: 'string';
-    };
-    updatedAt: {
-      displayName: 'UpdatedAt';
-      multiplicity: false;
-      nullable: true;
-      type: 'timestamp';
-    };
-    validationDigest: {
-      displayName: 'ValidationDigest';
+    recipientSetSha256: {
+      displayName: 'RecipientSetSha256';
       multiplicity: false;
       nullable: false;
       type: 'string';
@@ -98,42 +38,22 @@ export namespace grantTransmissionConsent {
   };
 
   /**
-   * Creates a new transmission consent record for a contact identity with specified scope and expiration.
+   * Record the user's explicit single-use consent for one external transmission to an exact recipient set (KOTOBA-164).
    */
   export interface Params {
-    readonly canonicalTargetId?: ActionParam.PrimitiveType<'string'> | null;
+    readonly actionScope: ActionParam.PrimitiveType<'string'>;
 
-    readonly consentScope: ActionParam.PrimitiveType<'string'>;
-
-    readonly createdAt: ActionParam.PrimitiveType<'timestamp'>;
-
-    readonly egressPermitted: ActionParam.PrimitiveType<'boolean'>;
-
-    readonly entityId: ActionParam.PrimitiveType<'string'>;
-
-    readonly executionMode: ActionParam.PrimitiveType<'string'>;
+    readonly consentId: ActionParam.PrimitiveType<'string'>;
 
     readonly expiresAt: ActionParam.PrimitiveType<'timestamp'>;
 
-    readonly governanceStatus: ActionParam.PrimitiveType<'string'>;
-
-    readonly grantedAt: ActionParam.PrimitiveType<'timestamp'>;
-
-    readonly isRevoked?: ActionParam.PrimitiveType<'boolean'> | null;
-
-    readonly ontologyVerificationState?: ActionParam.PrimitiveType<'string'> | null;
-
-    readonly repositoryAnchorId?: ActionParam.PrimitiveType<'string'> | null;
-
-    readonly updatedAt?: ActionParam.PrimitiveType<'timestamp'> | null;
-
-    readonly validationDigest: ActionParam.PrimitiveType<'string'>;
+    readonly recipientSetSha256: ActionParam.PrimitiveType<'string'>;
   }
 
   // Represents a fqn of the action
   export interface Signatures {
     /**
-     * Creates a new transmission consent record for a contact identity with specified scope and expiration.
+     * Record the user's explicit single-use consent for one external transmission to an exact recipient set (KOTOBA-164).
      */
     applyAction<OP extends ApplyActionOptions>(
       args: grantTransmissionConsent.Params,
@@ -148,31 +68,16 @@ export namespace grantTransmissionConsent {
 }
 
 /**
- * Creates a new transmission consent record for a contact identity with specified scope and expiration.
- *
- * **Note on null values:** _For optional parameters, explicitly providing a null value instead of undefined
- * can change the behavior of the applied action. If prefills are configured, null prevents them
- * from being applied. If a parameter modifies an object's property, null will clear the data from
- * the object, whereas undefined would not modify that property._
- * @param {ActionParam.PrimitiveType<"string">} [canonicalTargetId]
- * @param {ActionParam.PrimitiveType<"string">} consentScope
- * @param {ActionParam.PrimitiveType<"timestamp">} createdAt
- * @param {ActionParam.PrimitiveType<"boolean">} egressPermitted
- * @param {ActionParam.PrimitiveType<"string">} entityId
- * @param {ActionParam.PrimitiveType<"string">} executionMode
+ * Record the user's explicit single-use consent for one external transmission to an exact recipient set (KOTOBA-164).
+ * @param {ActionParam.PrimitiveType<"string">} actionScope
+ * @param {ActionParam.PrimitiveType<"string">} consentId
  * @param {ActionParam.PrimitiveType<"timestamp">} expiresAt
- * @param {ActionParam.PrimitiveType<"string">} governanceStatus
- * @param {ActionParam.PrimitiveType<"timestamp">} grantedAt
- * @param {ActionParam.PrimitiveType<"boolean">} [isRevoked]
- * @param {ActionParam.PrimitiveType<"string">} [ontologyVerificationState]
- * @param {ActionParam.PrimitiveType<"string">} [repositoryAnchorId]
- * @param {ActionParam.PrimitiveType<"timestamp">} [updatedAt]
- * @param {ActionParam.PrimitiveType<"string">} validationDigest
+ * @param {ActionParam.PrimitiveType<"string">} recipientSetSha256
  */
 export interface grantTransmissionConsent extends ActionDefinition<grantTransmissionConsent.Signatures> {
   __DefinitionMetadata?: {
     apiName: 'grantTransmissionConsent';
-    description: 'Creates a new transmission consent record for a contact identity with specified scope and expiration.';
+    description: "Record the user's explicit single-use consent for one external transmission to an exact recipient set (KOTOBA-164).";
     displayName: 'Grant Transmission Consent';
     modifiedEntities: {
       TransmissionConsent: {

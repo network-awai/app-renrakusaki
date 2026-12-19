@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Container, Heading, Navigation, Stack } from "@awai/ui/react";
+import { ScreenStateView, stateFromError } from "./ScreenState.tsx";
 import type { ObjectSet } from "@osdk/client";
 import { useOsdkClient, useOsdkObjects } from "@osdk/react";
 import { ContactGroup, Person, findPersonByEmail } from "@renrakusaki/osdk";
@@ -16,7 +18,7 @@ export function ContactsApp() {
   const client = useOsdkClient();
   const { shell, seedSample } = useServices();
   const [drawer, setDrawer] = useState(false);
-  const { data: people, isLoading } = useOsdkObjects(Person, {});
+  const { data: people, isLoading, error, refetch } = useOsdkObjects(Person, {});
   const [section, id] = route.path;
 
   // Sibling apps (otegami, yotei) open Renrakusaki on a person or on an email address (Awai Shell host v1).
@@ -38,7 +40,8 @@ export function ContactsApp() {
   }, [shell, client]);
   useEffect(() => setDrawer(false), [route]);
 
-  if (isLoading && !people) return <p className="o-center awai-muted">読み込み中…</p>;
+  if (isLoading && !people) return <Container className="awai-shell" data-state="loading"><Stack><Heading level={1}>連絡先</Heading><ScreenStateView state="loading" /></Stack></Container>;
+  if (error) return <Container className="awai-shell" data-state={stateFromError(error)}><Stack><Heading level={1}>連絡先</Heading><ScreenStateView state={stateFromError(error)} onRetry={() => void refetch()} /></Stack></Container>;
   if (section === "person") return <PersonDetail personId={id} />;
   if (section === "edit") return <PersonEdit personId={id} />;
   if (section === "new") return <PersonEdit initialEmail={route.query.get("email") ?? undefined} />;
@@ -95,9 +98,8 @@ export function ContactsApp() {
       </header>
       <Drawer open={drawer} section={section} id={id} onClose={() => setDrawer(false)} />
       <main className="o-main">{body}</main>
-      <a className="o-fab awai-button awai-button--primary" href={href("new")}>
-        ＋ 連絡先を作る
-      </a>
+      <a className="o-fab awai-button awai-button--primary" href={href("new")}>＋ 連絡先を作る</a>
+      <Navigation label="連絡先の画面" current={section === "groups" ? "groups" : "contacts"} items={[{ id: "contacts", label: "連絡先", href: "#contacts" }, { id: "groups", label: "グループ", href: "#groups" }]} />
     </div>
   );
 }

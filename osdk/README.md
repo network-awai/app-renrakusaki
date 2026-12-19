@@ -1,18 +1,42 @@
-<!-- Auto-generated from osdk/ontology.mts + osdk/ontology.oac.kotoba. Do not hand-edit. -->
 # network-awai/app-renrakusaki — Palantir OSDK & Kotoba OaC
 
-- **Ontology RID**: `ri.ontology.main.ontology.network-awai-app-renrakusaki-v1`
-- **Display Name**: Renrakusaki Contact Ontology
-- **Verification State**: `hypothesis`
-- **Canonical Interface**: `gov.DomainGovernedArtifact` (zero local interface duplication)
-- **Canonical Parent Target**: `oac.SekaiShushuDomain`
-- **Cross-Ontology Links (2)**: `renrakusakiContactsToRepositoryAnchor` -> `gov.RepositoryAnchor`, `renrakusakiContactsToCanonicalParent` -> `oac.SekaiShushuDomain`
-- **Indexed Markdown Artifacts**: 2 (`osdk/docs-manifest.oac.kotoba`)
+Contacts (Google Contacts counterpart) ontology as code. One declarative model in
+`user-model.mts` drives the `@osdk/maker` definitions (`ontology.mts` via `oac-maker.mts`),
+the generated `@osdk/client` SDK (including query types), and the fail-closed runtime
+(`oac-kit.mts`).
 
-## Local ObjectTypes (6)
-- `ContactIdentity` (PK: `entityId`) — A person or entity record within the Renrakusaki contact network, serving as the central node for all contact-related data.
-- `Organization` (PK: `entityId`) — An organizational entity that can be associated with contact identities for grouping and affiliation purposes.
-- `ContactGroup` (PK: `entityId`) — A named collection of contact identities used for batch operations, sharing, and organizational grouping.
-- `TransmissionConsent` (PK: `entityId`) — A consent record governing whether a contact identity permits data transmission to or from another party.
-- `FollowRelationship` (PK: `entityId`) — A directed relationship record between two contact identities representing a follow or subscription connection.
-- `ContactShare` (PK: `entityId`) — A record tracking when and to whom a contact identity's data has been shared for audit and revocation purposes.
+## Two namespaces
+
+| Namespace | Entry | Output | Contents |
+|---|---|---|---|
+| User | `ontology.mts` | `ontology.json`, `ontology-metadata.json`, `sdk/` | User contact data only |
+| Repo meta | `repo-meta.mts` | `repo-meta/ontology.json`, `repo-meta/sdk/` | `McpComponent`, `SurfaceArtifact`, `MigrationEvent`, `PublicationRecord`, `gov.DomainGovernedArtifact`, `gov.RepositoryAnchor`, `oac.SekaiShushuDomain` |
+
+## User object types
+
+`Person`, `EmailAddress`, `PhoneNumber`, `PostalAddress`, `Organization`, `ContactGroup`,
+`GroupMembership`, `ContactIdentity`, `FollowRelationship`, `TransmissionConsent`, `ContactShare`.
+
+`Person` (primary key `personId`) is the canonical person type for Awai apps. Sibling apps
+reference it by api name `renrakusaki.Person` (otegami senders and recipients, yotei attendees).
+Cross-app reference held here: `Person.photoFileId` -> `hozon.File` (`fileId`).
+
+## Query types (Functions)
+
+`findPersonByEmail`, `findPersonByPhone`, `membersOfGroup`, `possibleDuplicates`.
+
+## Rules
+
+- Every action runs `VALIDATE_ONLY` first; `VALIDATE_AND_EXECUTE` needs the matching validation ticket.
+- `share-person` is external transmission: it needs an unexpired, single-use `TransmissionConsent`
+  bound to the exact recipient set (KOTOBA-164 explicit-per-action scope).
+- Green-Cross (`ADR-2608130100`) and Credential Cards (`ADR-0093`) guards reject egress and secrets.
+- Test fixtures use synthetic data only (RFC 2606 domains, `555-01xx` numbers); a test enforces it.
+
+## Commands
+
+```
+pnpm install --frozen-lockfile
+pnpm run generate-sdk   # regenerate both namespaces
+pnpm run check          # deterministic SDK check, typecheck, validate, tests
+```

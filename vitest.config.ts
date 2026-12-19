@@ -10,8 +10,10 @@ export default defineConfig({
     },
   },
   test: {
+    server: { deps: { inline: ["@osdk/react-components"] } },
     environment: "happy-dom",
     globals: true,
+    css: true,
     include: ["test/unit/**/*.test.{ts,tsx}"],
     setupFiles: ["test/unit/setup.ts"],
     testTimeout: 20000,

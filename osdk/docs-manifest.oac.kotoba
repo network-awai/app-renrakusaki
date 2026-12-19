@@ -1,24 +1,18 @@
 ; Markdown Documentation OaC Manifest for network-awai/app-renrakusaki
 ; Metadata + SHA-256 index only (full-text-held: false, ADR-0093 safe).
 
-(ontology network.awai.renrakusakicontacts.docs
+(ontology network.awai.networkawaiappcontacts.docs
   (:version 1)
   (:schema-version "kotoba/oac/v1")
   (:authority "network-awai/app-renrakusaki")
   (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba"])
-  (:md-count 2)
+  (:md-count 1)
   (:full-text-held false)
 
   (instance :gov/DocumentationArtifact :md/doc-1
     (:md/path "docs/contacts-surface-aiueos-dapp.md")
     (:md/role :doc)
-    (:md/bytes 2308)
-    (:md/sha256 "07eec035c7216bd90e4e97e3123df09a574f3fe3d0234bc7efc96dd8d97a0027"))
-
-  (instance :gov/DocumentationArtifact :md/doc-2
-    (:md/path "docs/ui-osdk.md")
-    (:md/role :doc)
-    (:md/bytes 3288)
-    (:md/sha256 "72507b986884b962a300442b96cc21da823b3bc4bf579e69341935b077d6690a"))
+    (:md/bytes 2302)
+    (:md/sha256 "a5480c1deea06e850b6431ad5cd511a2869b30908713ac832e1131509f01abf9"))
 
 )

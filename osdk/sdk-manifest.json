@@ -1,46 +1,154 @@
 {
   "ontologyRid": "ri.ontology.main.ontology.network-awai-app-renrakusaki-v1",
   "ontologyApiName": "networkAwaiAppRenrakusaki",
-  "ontologySha256": "0dd7ec67a83b4c8a0e439d003f8f168706b8e94292eaa0a54743f646beea26d3",
-  "ontologyMetadataSha256": "e043138672e1a16358f9c1cab1aa0964e85c6cd0e97cdd06e2b9ee27158aea3b",
-  "sdkTreeSha256": "714f26dbb281c1a54faabafb5fd70caebfb696667ff1df8f71311233a9527f24",
-  "fileCount": 22,
+  "ontologySha256": "4b7569728b82d333de2ccc84c4a6c44c328a87a463f61ddd4adb41744ac24d7e",
+  "ontologyMetadataSha256": "02fdf8bd7fe564fc787acc94bb35d3a9f1dbe0989f1c9929ae819ad4cfe6fb04",
+  "sdkTreeSha256": "3c422aeae46b2806b4dddec9d9b1054ac3333ed339277c08ac654e8e67e51e16",
+  "fileCount": 56,
   "files": [
     {
       "path": "sdk/OntologyMetadata.ts",
-      "sha256": "bdc2e6fe831e8e1dd20b4f6e30363348ce1532a218d234909f0c13fbc22b9a6f"
+      "sha256": "524a915753ecaa25738d06bd3739dbf1c2e1630e351d96aafd300379f57e388c"
     },
     {
       "path": "sdk/index.ts",
-      "sha256": "70d413253abd92c9350227e642df95c734cab3044c958f7fb3948e961fc8945f"
+      "sha256": "7c3c23f9bfda1a9b4d479a7a74a152a3e08e0f7e3b0ed574fdb7f6cce36e7db8"
     },
     {
       "path": "sdk/ontology/actions.ts",
-      "sha256": "c4de5cb7af7e6eb81d8ad904468150ae68c549f0429d20b23d9cdb602ddfce0a"
+      "sha256": "4d7d31c97018e7e353e581d4b9efdf6a3c1a13a13c0b4016fd0130e875a120f7"
+    },
+    {
+      "path": "sdk/ontology/actions/addPersonToGroup.ts",
+      "sha256": "ff1b3112eb290c119bfaf98ba6714d3af2c1c9786da4531ed42ac398b5334fcf"
+    },
+    {
+      "path": "sdk/ontology/actions/createContactGroup.ts",
+      "sha256": "d6ad2cdba84db7e0f1cadeda03a96f9ddc2127f9e3ccf73a05d78d81a83431b3"
     },
     {
       "path": "sdk/ontology/actions/createContactIdentity.ts",
-      "sha256": "4ece1d8beaaad5a3c977be8611ad665213a3693ee965166bdc0b05f4606aa8c5"
+      "sha256": "43cbc28ea28ed43df785e8b7c165fc64a95a00d2bc172ba25dac96844495ae4d"
+    },
+    {
+      "path": "sdk/ontology/actions/createEmailAddress.ts",
+      "sha256": "96fbc3e1162867fab65c9992d4feaa74857a209a4683356b6d4bed546a8cabb8"
+    },
+    {
+      "path": "sdk/ontology/actions/createOrganization.ts",
+      "sha256": "d9c5e659bb04b3384497b36734e0476d9bf41a1a375d70f2551f0a90dbc2ec53"
+    },
+    {
+      "path": "sdk/ontology/actions/createPerson.ts",
+      "sha256": "8706f13a7aac4c15a47d43c16f81d1acfaaed0cc11f8d0f1f6397a3efa036dda"
+    },
+    {
+      "path": "sdk/ontology/actions/createPhoneNumber.ts",
+      "sha256": "d21bc81603cc6c3a190b385d7e785a38d6f550b88898b0dc6f2531f28988c886"
+    },
+    {
+      "path": "sdk/ontology/actions/createPostalAddress.ts",
+      "sha256": "9368a1d1a575d7fd9e1f250bb13b735fd35471b109d5700888980875f3846267"
+    },
+    {
+      "path": "sdk/ontology/actions/deleteContactGroup.ts",
+      "sha256": "def8d8debd192986b0dadc0cdb6f1975a07f5aafabe2c1df2956c3d4584d5ffe"
+    },
+    {
+      "path": "sdk/ontology/actions/deleteContactIdentity.ts",
+      "sha256": "48ebfe4af65040e1883354523315ada71a78623a2da525718d1e2d007fef34bf"
+    },
+    {
+      "path": "sdk/ontology/actions/deleteEmailAddress.ts",
+      "sha256": "b6ab9ce28c357b477b5bc2e197705f2eef9d584d863689fe041db90c8e954b4d"
+    },
+    {
+      "path": "sdk/ontology/actions/deleteFollowRelationship.ts",
+      "sha256": "4b9dbcbc62be2c75466d50a5c4bfc06418f47cf04b90e031b43ab112985eba65"
+    },
+    {
+      "path": "sdk/ontology/actions/deleteOrganization.ts",
+      "sha256": "900b83a1e30bc24c491d299d1a5ef858fbe9cccb5612c97b94fe5f28f4174c6d"
+    },
+    {
+      "path": "sdk/ontology/actions/deletePerson.ts",
+      "sha256": "a95eae052b3be90e5b447410b39bd0f91acbbc18c73f35e2dabe224ea331abd1"
+    },
+    {
+      "path": "sdk/ontology/actions/deletePhoneNumber.ts",
+      "sha256": "a354cfca500016d46ccc44889f3016d5b3433273b922230b10a76f53f55dc877"
+    },
+    {
+      "path": "sdk/ontology/actions/deletePostalAddress.ts",
+      "sha256": "ef2d98a343199d4f02fd5bc076f487328c6f7416541a5e481eb09d5c9b50e327"
+    },
+    {
+      "path": "sdk/ontology/actions/followIdentity.ts",
+      "sha256": "6ee71a7bda1f3f69c1607f10b8a5c788330727fcf83bee8001326e40ce7b040e"
     },
     {
       "path": "sdk/ontology/actions/grantTransmissionConsent.ts",
-      "sha256": "25f42e1329bf0d076b7434d8e52f8cf59d6fa7fd682af555a226e52e35272f8f"
+      "sha256": "425d69ecb33511982840eea4dc4b9405878a247ed5d4c1ee75b34e6a719a2fd9"
+    },
+    {
+      "path": "sdk/ontology/actions/mergePersons.ts",
+      "sha256": "6368784bf06b240f4631c4cfa4b190b442987eecc55c53d4e9383e56733083d0"
+    },
+    {
+      "path": "sdk/ontology/actions/removePersonFromGroup.ts",
+      "sha256": "b4e566a4fcde1366e70589cb9b2952ca9815e12a7f1c1fa79a68882cfd2cebfc"
+    },
+    {
+      "path": "sdk/ontology/actions/restorePerson.ts",
+      "sha256": "62d433bb6dd7778160e4c05cd7ba37d402944a9d74735bdd1e447ab2db4db189"
     },
     {
       "path": "sdk/ontology/actions/revokeContactShare.ts",
-      "sha256": "fff4d088288868952c449386863659bcbbf8b0dc106587fe7597dbf4b04871c5"
+      "sha256": "9d61a9e3e95445e01b635c2a1e367841a759c14ca8e9c26cbfa261dfd34ab53c"
+    },
+    {
+      "path": "sdk/ontology/actions/revokeFollowRelationship.ts",
+      "sha256": "80104560e26e823de7c362c0722eb9eb5f7ceb0c46faa4487adeb252adb917a8"
     },
     {
       "path": "sdk/ontology/actions/revokeTransmissionConsent.ts",
-      "sha256": "81f55732bb285ad1f261a3721b6b32f827390c22ebff941a79e3cc6957105a3f"
+      "sha256": "358754634626be23d023f5a5fe0ed18bd0175a160c36c6fb6b088a1c92a27e06"
     },
     {
-      "path": "sdk/ontology/actions/shareContactIdentity.ts",
-      "sha256": "c88c6abdc24550ece26d1aac189ecaba0ab2c94fa7058c4dd791a47aa8e15fcd"
+      "path": "sdk/ontology/actions/sharePerson.ts",
+      "sha256": "2d417d79a419da6501a7ab12d140db9ec1ff724a3c5906123aea7b4b0a590e03"
+    },
+    {
+      "path": "sdk/ontology/actions/trashPerson.ts",
+      "sha256": "150e90b206914857a8d241756dceadac9fdcf8d2138518bb9029419dde1a8971"
+    },
+    {
+      "path": "sdk/ontology/actions/updateContactGroup.ts",
+      "sha256": "f8a31e6d8fd66f6124410c82adedd78e10b1b4fcf85b6bd3121123e542b108b6"
     },
     {
       "path": "sdk/ontology/actions/updateContactIdentity.ts",
-      "sha256": "d7cdf5a300989c48abdd1f79c23ddb6967c60f11bd6505da2761267da826dff5"
+      "sha256": "62ed018379266b1c588fc2a7bd8dad73b372b4df69105e819918b4c9e6d1532e"
+    },
+    {
+      "path": "sdk/ontology/actions/updateEmailAddress.ts",
+      "sha256": "c26015e1a0332e911add302a07f38f3a10c46bc029a7f57edf52585cd0b69126"
+    },
+    {
+      "path": "sdk/ontology/actions/updateOrganization.ts",
+      "sha256": "43474e27d5a47e2d57eb79d5060798ec86c1404ee22acd2f3c1c921509f0e849"
+    },
+    {
+      "path": "sdk/ontology/actions/updatePerson.ts",
+      "sha256": "ee6b91ede6d355a2692a25be323568e082a2ef954d2e3cb3e05010aaff41df4e"
+    },
+    {
+      "path": "sdk/ontology/actions/updatePhoneNumber.ts",
+      "sha256": "59fc61d80385e30c334f6c4cd0b1f05a473e5b6feda6595b23a0b4e2cda49579"
+    },
+    {
+      "path": "sdk/ontology/actions/updatePostalAddress.ts",
+      "sha256": "75f4993959d76b58a34c09cf065ac6aa59e9635b7e04bef00a9dfd247b80b5ed"
     },
     {
       "path": "sdk/ontology/agents.ts",
@@ -48,51 +156,79 @@
     },
     {
       "path": "sdk/ontology/interfaces.ts",
-      "sha256": "880015bae18831f601d8d4b2bac91a534e2cc2b1b79c6e75658dbf90cf86e3b5"
-    },
-    {
-      "path": "sdk/ontology/interfaces/DomainGovernedArtifact.ts",
-      "sha256": "ac53fde8353c9801d02af7d3d3bfeb11ad11ae20d715e847a3bde7fb8a24ea8b"
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
     },
     {
       "path": "sdk/ontology/objects.ts",
-      "sha256": "4a81f1bc5cae0d4cf83093ed85893a2146514fefa7e391634d0066bd9d12d461"
+      "sha256": "cad3965034aa0b26b71fb5cbeb699ba6a5008e8762b1027540cd2bea482ca22a"
     },
     {
       "path": "sdk/ontology/objects/ContactGroup.ts",
-      "sha256": "1c9ca33b6ab3ab3e7caae650afdf6fcc820473ac8492dee714224f8763732e75"
+      "sha256": "a584df57db1a53de30f441b9c25f8748654d6a5137ec877b32d650f0dd8a7031"
     },
     {
       "path": "sdk/ontology/objects/ContactIdentity.ts",
-      "sha256": "6ad6b12a51c17c4b704f8ae2843d943051fb76797cc5ad5597371b3a6669ee56"
+      "sha256": "e2e55a848b6a96f00f02a21c85e6f37737ce7ec769c788f9e5e7c1a9eabf28eb"
     },
     {
       "path": "sdk/ontology/objects/ContactShare.ts",
-      "sha256": "252c86a407ac5078f56c5a56c8ff4c60636e44b616bc0703ea2ca39844bbbaae"
+      "sha256": "213e2558a562d340720ec5396708dc25e3a7382536b477655ba7b9dd00cb7ccb"
+    },
+    {
+      "path": "sdk/ontology/objects/EmailAddress.ts",
+      "sha256": "09b45d0ef80cb9dc013961f503c457680ea1c19723dfd1f77d2e506264e9a57f"
+    },
+    {
+      "path": "sdk/ontology/objects/File.ts",
+      "sha256": "c605e8722ba916d1d84ccd10d43471a0961a4687ffad017bd64ec135e516a754"
     },
     {
       "path": "sdk/ontology/objects/FollowRelationship.ts",
-      "sha256": "78f76f1ed388db78ba2016a1662a8dabd9b198eb077851d7b09b7ef1a17ca999"
+      "sha256": "93e315c5b8c610f294a40fe3af19858cb754d8341b3c80d6ca58822a518c5e59"
+    },
+    {
+      "path": "sdk/ontology/objects/GroupMembership.ts",
+      "sha256": "5b2acc97a309eb9354807c70948e3995bf5e59118a4dbc92c79b162799f2ab7c"
     },
     {
       "path": "sdk/ontology/objects/Organization.ts",
-      "sha256": "f3a9627fa34f08dd0cb4e96b6000dda45463c7f4ee36c51c21b7791b9b2e56b4"
+      "sha256": "307f5e207073957998f8c6d22b35c6b9a007a3e7e97d61c0038249b4c70bbebe"
     },
     {
-      "path": "sdk/ontology/objects/RepositoryAnchor.ts",
-      "sha256": "e79766135c241e1fd16d162f97821d52d7e2bdaeae2a25a754440895d5c83c2b"
+      "path": "sdk/ontology/objects/Person.ts",
+      "sha256": "ad2b067c1a23bdf52b811b1ba1eba3775ee3fef31a48dc77aeb26e2797f1f7ee"
     },
     {
-      "path": "sdk/ontology/objects/SekaiShushuDomain.ts",
-      "sha256": "b40023ea51708bf744e4382a44b319b70d4517eb0143e5d35e7eab2b4f78e438"
+      "path": "sdk/ontology/objects/PhoneNumber.ts",
+      "sha256": "67d6bb185e8d7254a29fdb2f119ef57758195abbc308fa4878529ece30819267"
+    },
+    {
+      "path": "sdk/ontology/objects/PostalAddress.ts",
+      "sha256": "73672a589842e4d340de2bf642cc5628e69b6961cacdd56c51c0d6386bdeeae3"
     },
     {
       "path": "sdk/ontology/objects/TransmissionConsent.ts",
-      "sha256": "dfc10154123fc4bfddc39238477dd614dd8ff5bf70553e6515cee74ebd06c30a"
+      "sha256": "e8e6e8a5ee4df1686a09932c26c9ee51011c97a9ea8e873d7fb4f89830b3bf39"
     },
     {
       "path": "sdk/ontology/queries.ts",
-      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+      "sha256": "f106eaa8ea1dbef3faa64a6286c6b2066abee72815d169bed0766f6aa1d83215"
+    },
+    {
+      "path": "sdk/ontology/queries/findPersonByEmail.ts",
+      "sha256": "6b8c93723e7028493533cd149ffc13ac043b704532e0e586b6e567541ed734c0"
+    },
+    {
+      "path": "sdk/ontology/queries/findPersonByPhone.ts",
+      "sha256": "e0fd530a23df2f38994eb1efcdbe177ae48a0a2c1ffb67b5a346ab3221944638"
+    },
+    {
+      "path": "sdk/ontology/queries/membersOfGroup.ts",
+      "sha256": "fbac036361633e2d4b94ad26d7ce50cfe7e58011f0e1494825dc1ef750252b4d"
+    },
+    {
+      "path": "sdk/ontology/queries/possibleDuplicates.ts",
+      "sha256": "32e665015f56627a8a5bd1849d7aa8a6db5dd6c65b59ad6e69d97d87ad0d23ec"
     }
   ]
 }

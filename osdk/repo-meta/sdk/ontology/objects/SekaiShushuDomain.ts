@@ -1,7 +1,7 @@
 import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
-import type { ContactIdentity } from './ContactIdentity.js';
+import type { McpComponent } from './McpComponent.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -19,7 +19,7 @@ export namespace SekaiShushuDomain {
   export type PropertyKeys = 'canonicalCode' | 'domainId';
 
   export interface Links {
-    readonly renrakusakiContactsDomainItems: ContactIdentity.ObjectSet;
+    readonly networkAwaiAppRenrakusakiDomainItems: McpComponent.ObjectSet;
   }
 
   export interface Props {
@@ -76,7 +76,7 @@ export interface SekaiShushuDomain extends $ObjectTypeDefinition {
     interfaceMap: {};
     inverseInterfaceMap: {};
     links: {
-      renrakusakiContactsDomainItems: $ObjectMetadata.Link<ContactIdentity, true>;
+      networkAwaiAppRenrakusakiDomainItems: $ObjectMetadata.Link<McpComponent, true>;
     };
     pluralDisplayName: '';
     primaryKeyApiName: 'domainId';

@@ -19,7 +19,8 @@ import {
   updatePhoneNumber,
   updatePostalAddress,
 } from "@renrakusaki/osdk";
-import { EMAIL_RE, back, go, href, phoneText, toE164, useNotify, useRun, useServices, errorText } from "../app/services.tsx";
+import { EMAIL_RE, back, go, href, phoneText, toE164, useNotify, useServices } from "../app/services.tsx";
+import { useValidatedAction } from "../app/useValidatedAction.ts";
 
 type Row<T> = T & { key: string; id?: string; removed?: boolean };
 type EmailRow = Row<{ address: string; label: string; isPrimary: boolean }>;
@@ -60,21 +61,20 @@ function EditForm(props: {
 }) {
   const { newId, content } = useServices();
   const notify = useNotify();
-  const run = useRun();
   const { data: orgs } = useOsdkObjects(Organization, { orderBy: { name: "asc" } });
   const a = {
-    createPerson: useOsdkAction(createPerson),
-    updatePerson: useOsdkAction(updatePerson),
-    createEmail: useOsdkAction(createEmailAddress),
-    updateEmail: useOsdkAction(updateEmailAddress),
-    deleteEmail: useOsdkAction(deleteEmailAddress),
-    createPhone: useOsdkAction(createPhoneNumber),
-    updatePhone: useOsdkAction(updatePhoneNumber),
-    deletePhone: useOsdkAction(deletePhoneNumber),
-    createPostal: useOsdkAction(createPostalAddress),
-    updatePostal: useOsdkAction(updatePostalAddress),
-    deletePostal: useOsdkAction(deletePostalAddress),
-    createOrg: useOsdkAction(createOrganization),
+    createPerson: useValidatedAction(useOsdkAction(createPerson)),
+    updatePerson: useValidatedAction(useOsdkAction(updatePerson)),
+    createEmail: useValidatedAction(useOsdkAction(createEmailAddress)),
+    updateEmail: useValidatedAction(useOsdkAction(updateEmailAddress)),
+    deleteEmail: useValidatedAction(useOsdkAction(deleteEmailAddress)),
+    createPhone: useValidatedAction(useOsdkAction(createPhoneNumber)),
+    updatePhone: useValidatedAction(useOsdkAction(updatePhoneNumber)),
+    deletePhone: useValidatedAction(useOsdkAction(deletePhoneNumber)),
+    createPostal: useValidatedAction(useOsdkAction(createPostalAddress)),
+    updatePostal: useValidatedAction(useOsdkAction(updatePostalAddress)),
+    deletePostal: useValidatedAction(useOsdkAction(deletePostalAddress)),
+    createOrg: useValidatedAction(useOsdkAction(createOrganization)),
   };
   const p = props.person;
   const [familyName, setFamily] = useState(p?.familyName ?? "");
@@ -94,6 +94,10 @@ function EditForm(props: {
   const live = <T extends { removed?: boolean }>(rows: T[]) => rows.filter((r) => !r.removed);
   const badEmail = live(emails).some((e) => e.address.trim() && !EMAIL_RE.test(e.address.trim()));
 
+  const saveAction = async (action: { run: (params: Record<string, unknown>) => Promise<boolean> }, params: Record<string, unknown>) => {
+    if (!(await action.run(params))) throw new Error("SAVE_ACTION_FAILED");
+  };
+
   const save = async () => {
     if (!name) return notify("名前を入れてください。", "error");
     if (badEmail) return notify("メールアドレスの形が正しくありません。", "error");
@@ -103,7 +107,7 @@ function EditForm(props: {
       let orgId = organizationId;
       if (orgId === "__new") {
         orgId = newId("org");
-        await a.createOrg.applyAction({ organizationId: orgId, name: newOrg.trim() } as never);
+        await saveAction(a.createOrg, { organizationId: orgId, name: newOrg.trim() });
       }
       const notesCid = notes.trim() ? content.putText(notes.trim()) : undefined;
       const fields = {
@@ -115,26 +119,26 @@ function EditForm(props: {
         ...(jobTitle.trim() ? { jobTitle: jobTitle.trim() } : {}),
         ...(notesCid ? { notesCid } : {}),
       };
-      if (props.personId) await a.updatePerson.applyAction({ objectToModifyParameter: pid, ...fields } as never);
-      else await a.createPerson.applyAction({ personId: pid, ...fields } as never);
+      if (props.personId) await saveAction(a.updatePerson, { objectToModifyParameter: pid, ...fields });
+      else await saveAction(a.createPerson, { personId: pid, ...fields });
 
       for (const e of emails) {
         const address = e.address.trim();
-        if (e.id && (e.removed || !address)) await a.deleteEmail.applyAction({ objectToDeleteParameter: e.id } as never);
+        if (e.id && (e.removed || !address)) await saveAction(a.deleteEmail, { objectToDeleteParameter: e.id });
         else if (e.removed || !address) continue;
-        else if (e.id) await a.updateEmail.applyAction({ objectToModifyParameter: e.id, address, label: e.label, isPrimary: e.isPrimary } as never);
-        else await a.createEmail.applyAction({ emailAddressId: newId("email"), personId: pid, address, label: e.label, isPrimary: e.isPrimary } as never);
+        else if (e.id) await saveAction(a.updateEmail, { objectToModifyParameter: e.id, address, label: e.label, isPrimary: e.isPrimary });
+        else await saveAction(a.createEmail, { emailAddressId: newId("email"), personId: pid, address, label: e.label, isPrimary: e.isPrimary });
       }
       for (const ph of phones) {
         const raw = ph.phone.trim();
-        if (ph.id && (ph.removed || !raw)) await a.deletePhone.applyAction({ objectToDeleteParameter: ph.id } as never);
+        if (ph.id && (ph.removed || !raw)) await saveAction(a.deletePhone, { objectToDeleteParameter: ph.id });
         else if (ph.removed || !raw) continue;
-        else if (ph.id) await a.updatePhone.applyAction({ objectToModifyParameter: ph.id, e164: toE164(raw), label: ph.label, isPrimary: ph.isPrimary } as never);
-        else await a.createPhone.applyAction({ phoneNumberId: newId("phone"), personId: pid, e164: toE164(raw), label: ph.label, isPrimary: ph.isPrimary } as never);
+        else if (ph.id) await saveAction(a.updatePhone, { objectToModifyParameter: ph.id, e164: toE164(raw), label: ph.label, isPrimary: ph.isPrimary });
+        else await saveAction(a.createPhone, { phoneNumberId: newId("phone"), personId: pid, e164: toE164(raw), label: ph.label, isPrimary: ph.isPrimary });
       }
       for (const ad of postals) {
         const filled = ad.locality.trim();
-        if (ad.id && (ad.removed || !filled)) await a.deletePostal.applyAction({ objectToDeleteParameter: ad.id } as never);
+        if (ad.id && (ad.removed || !filled)) await saveAction(a.deletePostal, { objectToDeleteParameter: ad.id });
         else if (ad.removed || !filled) continue;
         else {
           const body = {
@@ -145,19 +149,18 @@ function EditForm(props: {
             ...(ad.region.trim() ? { region: ad.region.trim() } : {}),
             ...(ad.streetAddress.trim() ? { streetAddress: ad.streetAddress.trim() } : {}),
           };
-          if (ad.id) await a.updatePostal.applyAction({ objectToModifyParameter: ad.id, ...body } as never);
-          else await a.createPostal.applyAction({ postalAddressId: newId("postal"), personId: pid, ...body } as never);
+          if (ad.id) await saveAction(a.updatePostal, { objectToModifyParameter: ad.id, ...body });
+          else await saveAction(a.createPostal, { postalAddressId: newId("postal"), personId: pid, ...body });
         }
       }
       notify("保存しました。");
       go(href("person", pid), true);
     } catch (err) {
-      notify(errorText(err), "error");
+      if (String((err as Error).message) !== "SAVE_ACTION_FAILED") notify("保存できませんでした。もう一度お試しください。", "error");
     } finally {
       setSaving(false);
     }
   };
-  void run;
 
   return (
     <div className="o-shell">

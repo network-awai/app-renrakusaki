@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ObjectSet, Osdk } from "@osdk/client";
-import { useObjectSet, useOsdkAction, useOsdkClient, useOsdkFunction, useOsdkObject, useOsdkObjects } from "@osdk/react";
+import { useObjectSet, useOsdkAction, useOsdkFunction, useOsdkObject, useOsdkObjects } from "@osdk/react";
 import {
   ContactGroup,
   ContactIdentity,
@@ -32,8 +32,10 @@ import {
   updateContactIdentity,
   updatePerson,
 } from "@renrakusaki/osdk";
-import { EMAIL_RE, back, errorText, fullDate, go, href, phoneText, useNotify, useOpenApp, useRun, useServices } from "../app/services.tsx";
+import { EMAIL_RE, back, errorText, fullDate, go, href, phoneText, useNotify, useOpenApp, useServices } from "../app/services.tsx";
+import { useValidatedAction } from "../app/useValidatedAction.ts";
 import { recipientSetDigest } from "../osdk/renrakusakiRuntime.ts";
+import { shareThroughCanonicalConsent } from "../consent.ts";
 import { ConfirmDialog, Dialog } from "./Dialog.tsx";
 
 export const SELF_IDENTITY_PREF = "network.awai.renrakusaki.self-identity";
@@ -44,20 +46,19 @@ export function PersonDetail({ personId }: { personId: string }) {
   const { object: person, isLoading } = useOsdkObject(Person, personId);
   const { content } = useServices();
   const openApp = useOpenApp();
-  const run = useRun();
   const { data: emails } = useOsdkObjects(EmailAddress, { where: { personId }, orderBy: { address: "asc" } });
   const { data: phones } = useOsdkObjects(PhoneNumber, { where: { personId }, orderBy: { e164: "asc" } });
   const { data: addresses } = useOsdkObjects(PostalAddress, { where: { personId } });
   const { data: memberships } = useOsdkObjects(GroupMembership, { where: { personId } });
   const { object: org } = useOsdkObject(Organization, person?.organizationId ?? "-", { enabled: Boolean(person?.organizationId) });
-  const star = useOsdkAction(updatePerson);
-  const trash = useOsdkAction(trashPerson);
-  const restore = useOsdkAction(restorePerson);
-  const delPerson = useOsdkAction(deletePerson);
-  const delEmail = useOsdkAction(deleteEmailAddress);
-  const delPhone = useOsdkAction(deletePhoneNumber);
-  const delPostal = useOsdkAction(deletePostalAddress);
-  const leave = useOsdkAction(removePersonFromGroup);
+  const star = useValidatedAction(useOsdkAction(updatePerson));
+  const trash = useValidatedAction(useOsdkAction(trashPerson));
+  const restore = useValidatedAction(useOsdkAction(restorePerson));
+  const delPerson = useValidatedAction(useOsdkAction(deletePerson));
+  const delEmail = useValidatedAction(useOsdkAction(deleteEmailAddress));
+  const delPhone = useValidatedAction(useOsdkAction(deletePhoneNumber));
+  const delPostal = useValidatedAction(useOsdkAction(deletePostalAddress));
+  const leave = useValidatedAction(useOsdkAction(removePersonFromGroup));
   const [sharing, setSharing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -75,14 +76,15 @@ export function PersonDetail({ personId }: { personId: string }) {
   const notes = content.getText(person.notesCid);
 
   /** Delete forever: remove every detail through its own action, then the person (delete-person needs no details left). */
-  const deleteForever = () =>
-    run(async () => {
-      for (const e of emails ?? []) await delEmail.applyAction({ objectToDeleteParameter: e.emailAddressId } as never);
-      for (const p of phones ?? []) await delPhone.applyAction({ objectToDeleteParameter: p.phoneNumberId } as never);
-      for (const a of addresses ?? []) await delPostal.applyAction({ objectToDeleteParameter: a.postalAddressId } as never);
-      for (const m of memberships ?? []) await leave.applyAction({ objectToDeleteParameter: m.membershipId } as never);
-      await delPerson.applyAction({ objectToDeleteParameter: personId } as never);
-    }, "完全に削除しました。").then((ok) => ok && go(href("trash")));
+  const deleteForever = async () => {
+    for (const e of emails ?? []) if (!(await delEmail.run({ objectToDeleteParameter: e.emailAddressId }))) return false;
+    for (const p of phones ?? []) if (!(await delPhone.run({ objectToDeleteParameter: p.phoneNumberId }))) return false;
+    for (const a of addresses ?? []) if (!(await delPostal.run({ objectToDeleteParameter: a.postalAddressId }))) return false;
+    for (const m of memberships ?? []) if (!(await leave.run({ objectToDeleteParameter: m.membershipId }))) return false;
+    if (!(await delPerson.run({ objectToDeleteParameter: personId }, "完全に削除しました。"))) return false;
+    go(href("trash"));
+    return true;
+  };
 
   return (
     <div className="o-shell">
@@ -93,7 +95,7 @@ export function PersonDetail({ personId }: { personId: string }) {
         <div className="o-appbar-actions" role="toolbar" aria-label="この連絡先の操作">
           {active && (
             <>
-              <button type="button" className="o-icon-button" aria-pressed={person.isStarred === true} aria-label={person.isStarred ? "スターを外す" : "スターを付ける"} onClick={() => void run(() => star.applyAction({ objectToModifyParameter: personId, isStarred: !person.isStarred } as never))}>
+              <button type="button" className="o-icon-button" aria-pressed={person.isStarred === true} aria-label={person.isStarred ? "スターを外す" : "スターを付ける"} onClick={() => void star.run({ objectToModifyParameter: personId, isStarred: !person.isStarred })}>
                 <span aria-hidden="true">{person.isStarred ? "★" : "☆"}</span>
               </button>
               <a className="o-icon-button" href={href("edit", personId)} aria-label="編集"><span aria-hidden="true">✎</span></a>
@@ -110,11 +112,11 @@ export function PersonDetail({ personId }: { personId: string }) {
             {active ? (
               <>
                 <button type="button" className="awai-button awai-button--text" onClick={() => setSharing(true)}>連絡先を共有</button>
-                <button type="button" className="awai-button awai-button--text" onClick={() => void run(() => trash.applyAction({ objectToModifyParameter: personId } as never), "ゴミ箱に移しました。").then((ok) => ok && back(href()))}>ゴミ箱に移す</button>
+                <button type="button" className="awai-button awai-button--text" onClick={() => void trash.run({ objectToModifyParameter: personId }, "ゴミ箱に移しました。").then((ok) => ok && back(href()))}>ゴミ箱に移す</button>
               </>
             ) : (
               <>
-                <button type="button" className="awai-button awai-button--text" onClick={() => void run(() => restore.applyAction({ objectToModifyParameter: personId } as never), "元に戻しました。")}>元に戻す</button>
+                <button type="button" className="awai-button awai-button--text" onClick={() => void restore.run({ objectToModifyParameter: personId }, "元に戻しました。")}>元に戻す</button>
                 <button type="button" className="awai-button awai-button--text" onClick={() => setConfirmDelete(true)}>完全に削除</button>
               </>
             )}
@@ -202,10 +204,9 @@ export function PersonDetail({ personId }: { personId: string }) {
 
 function GroupsSection({ personId, memberships, editable }: { personId: string; memberships: Array<{ membershipId: string; groupId: string }>; editable: boolean }) {
   const { newId } = useServices();
-  const run = useRun();
   const { data: groups } = useOsdkObjects(ContactGroup, { orderBy: { name: "asc" } });
-  const join = useOsdkAction(addPersonToGroup);
-  const leave = useOsdkAction(removePersonFromGroup);
+  const join = useValidatedAction(useOsdkAction(addPersonToGroup));
+  const leave = useValidatedAction(useOsdkAction(removePersonFromGroup));
   const [picking, setPicking] = useState(false);
   const name = new Map((groups ?? []).map((g) => [g.groupId, g.name ?? ""]));
   const inGroups = new Set(memberships.map((m) => m.groupId));
@@ -217,7 +218,7 @@ function GroupsSection({ personId, memberships, editable }: { personId: string; 
           <span key={m.membershipId} className="o-chip">
             {name.get(m.groupId) ?? m.groupId}
             {editable && (
-              <button type="button" className="o-chip-x" aria-label={`${name.get(m.groupId)} から外す`} onClick={() => void run(() => leave.applyAction({ objectToDeleteParameter: m.membershipId } as never), "グループから外しました。")}>×</button>
+              <button type="button" className="o-chip-x" aria-label={`${name.get(m.groupId)} から外す`} onClick={() => void leave.run({ objectToDeleteParameter: m.membershipId }, "グループから外しました。")}>×</button>
             )}
           </span>
         ))}
@@ -229,7 +230,7 @@ function GroupsSection({ personId, memberships, editable }: { personId: string; 
           <ul className="o-plain">
             {(groups ?? []).filter((g) => !inGroups.has(g.groupId)).map((g) => (
               <li key={g.groupId}>
-                <button type="button" className="awai-button awai-button--text" onClick={() => void run(() => join.applyAction({ membershipId: newId("member"), groupId: g.groupId, personId } as never), `${g.name} に入れました。`).then(() => setPicking(false))}>{g.name}</button>
+                <button type="button" className="awai-button awai-button--text" onClick={() => void join.run({ membershipId: newId("member"), groupId: g.groupId, personId }, `${g.name} に入れました。`).then((ok) => ok && setPicking(false))}>{g.name}</button>
               </li>
             ))}
           </ul>
@@ -262,8 +263,7 @@ function DuplicatesSection({ person }: { person: PersonObj }) {
 }
 
 export function MergeDialog({ a, b, onClose }: { a: PersonObj; b: PersonObj; onClose: () => void }) {
-  const run = useRun();
-  const merge = useOsdkAction(mergePersons);
+  const merge = useValidatedAction(useOsdkAction(mergePersons));
   const [keep, setKeep] = useState(a.personId);
   const survivor = keep === a.personId ? a : b;
   const dup = keep === a.personId ? b : a;
@@ -278,7 +278,7 @@ export function MergeDialog({ a, b, onClose }: { a: PersonObj; b: PersonObj; onC
             type="button"
             className="awai-button awai-button--primary"
             onClick={() =>
-              void run(() => merge.applyAction({ objectToModifyParameter: dup.personId, mergedIntoPersonId: survivor.personId } as never), "統合しました。").then((ok) => {
+              void merge.run({ objectToModifyParameter: dup.personId, mergedIntoPersonId: survivor.personId }, "統合しました。").then((ok) => {
                 if (ok) {
                   onClose();
                   go(href("person", survivor.personId));
@@ -308,26 +308,25 @@ export function MergeDialog({ a, b, onClose }: { a: PersonObj; b: PersonObj; onC
 /** Awai network identity of the person, and following it from my own identity. */
 function NetworkSection({ person }: { person: PersonObj }) {
   const { newId, now, prefs } = useServices();
-  const run = useRun();
   const { object: identity } = useOsdkObject(ContactIdentity, person.identityId ?? "-", { enabled: Boolean(person.identityId) });
   const self = prefs.get(SELF_IDENTITY_PREF);
   const { data: edges } = useOsdkObjects(FollowRelationship, { where: { sourceIdentityId: self ?? "-", targetIdentityId: person.identityId ?? "-" } });
-  const createIdentity = useOsdkAction(createContactIdentity);
-  const updateIdentity = useOsdkAction(updateContactIdentity);
-  const link = useOsdkAction(updatePerson);
-  const follow = useOsdkAction(followIdentity);
-  const unfollow = useOsdkAction(revokeFollowRelationship);
+  const createIdentity = useValidatedAction(useOsdkAction(createContactIdentity));
+  const updateIdentity = useValidatedAction(useOsdkAction(updateContactIdentity));
+  const link = useValidatedAction(useOsdkAction(updatePerson));
+  const follow = useValidatedAction(useOsdkAction(followIdentity));
+  const unfollow = useValidatedAction(useOsdkAction(revokeFollowRelationship));
   const [edit, setEdit] = useState<{ handle: string; did: string } | null>(null);
   const activeEdge = (edges ?? []).find((e) => e.isRevoked !== true);
   const save = async () => {
     if (!edit) return;
     const ok = identity
-      ? await run(() => updateIdentity.applyAction({ objectToModifyParameter: identity.entityId, handle: edit.handle, ...(edit.did ? { did: edit.did } : {}) } as never), "Awai ID を保存しました。")
-      : await run(async () => {
+      ? await updateIdentity.run({ objectToModifyParameter: identity.entityId, handle: edit.handle, ...(edit.did ? { did: edit.did } : {}) }, "Awai ID を保存しました。")
+      : await (async () => {
           const entityId = newId("identity");
-          await createIdentity.applyAction({ entityId, handle: edit.handle, ...(edit.did ? { did: edit.did } : {}), registrationTimestamp: now().toISOString(), isActive: true } as never);
-          await link.applyAction({ objectToModifyParameter: person.personId, identityId: entityId } as never);
-        }, "Awai ID を登録しました。");
+          if (!(await createIdentity.run({ entityId, handle: edit.handle, ...(edit.did ? { did: edit.did } : {}), registrationTimestamp: now().toISOString(), isActive: true }))) return false;
+          return link.run({ objectToModifyParameter: person.personId, identityId: entityId }, "Awai ID を登録しました。");
+        })();
     if (ok) setEdit(null);
   };
   if (person.state !== "active" && !identity) return null;
@@ -340,9 +339,9 @@ function NetworkSection({ person }: { person: PersonObj }) {
           <div className="o-row">
             <button type="button" className="awai-button awai-button--text" onClick={() => setEdit({ handle: identity.handle ?? "", did: identity.did ?? "" })}>Awai ID を編集</button>
             {self && self !== identity.entityId && (activeEdge ? (
-              <button type="button" className="awai-button awai-button--tonal" onClick={() => void run(() => unfollow.applyAction({ objectToModifyParameter: activeEdge.relationshipId, revokedAt: now().toISOString() } as never), "フォローをやめました。")}>フォローをやめる</button>
+              <button type="button" className="awai-button awai-button--tonal" onClick={() => void unfollow.run({ objectToModifyParameter: activeEdge.relationshipId, revokedAt: now().toISOString() }, "フォローをやめました。")}>フォローをやめる</button>
             ) : (
-              <button type="button" className="awai-button awai-button--tonal" onClick={() => void run(() => follow.applyAction({ relationshipId: newId("follow"), sourceIdentityId: self, targetIdentityId: identity.entityId, establishedAt: now().toISOString() } as never), "フォローしました。")}>フォローする</button>
+              <button type="button" className="awai-button awai-button--tonal" onClick={() => void follow.run({ relationshipId: newId("follow"), sourceIdentityId: self, targetIdentityId: identity.entityId, establishedAt: now().toISOString() }, "フォローしました。")}>フォローする</button>
             ))}
           </div>
           {!self && <p className="awai-caption awai-muted">フォローするには、設定で自分の Awai ID を選んでください。</p>}
@@ -376,9 +375,8 @@ function NetworkSection({ person }: { person: PersonObj }) {
 }
 
 function SharesSection({ personId }: { personId: string }) {
-  const run = useRun();
   const { data: shares } = useOsdkObjects(ContactShare, { where: { personId }, orderBy: { createdAt: "desc" } });
-  const revoke = useOsdkAction(revokeContactShare);
+  const revoke = useValidatedAction(useOsdkAction(revokeContactShare));
   if (!shares?.length) return null;
   return (
     <section className="awai-card" aria-labelledby="d-share">
@@ -387,7 +385,7 @@ function SharesSection({ personId }: { personId: string }) {
         {shares.map((s) => (
           <li key={s.shareId} className="o-row-item">
             <span>{s.recipientAddress}<span className="awai-caption awai-muted o-block">{s.state === "queued" ? "共有待ち（外部への送信がオンになると送られます）" : "取り消し済み"}</span></span>
-            {s.state === "queued" && <button type="button" className="awai-button awai-button--text" aria-label={`${s.recipientAddress} への共有を取り消す`} onClick={() => void run(() => revoke.applyAction({ objectToModifyParameter: s.shareId } as never), "共有を取り消しました。")}>取り消す</button>}
+            {s.state === "queued" && <button type="button" className="awai-button awai-button--text" aria-label={`${s.recipientAddress} への共有を取り消す`} onClick={() => void revoke.run({ objectToModifyParameter: s.shareId }, "共有を取り消しました。")}>取り消す</button>}
           </li>
         ))}
       </ul>
@@ -395,57 +393,40 @@ function SharesSection({ personId }: { personId: string }) {
   );
 }
 
-/** KOTOBA-164: share-person is external transmission; the user consents to exactly one recipient first. */
+/** KOTOBA-164: share-person is external transmission; the canonical client runtime owns consent. */
 export function ShareDialog({ person, onClose }: { person: PersonObj; onClose: () => void }) {
   const { newId, now } = useServices();
   const notify = useNotify();
-  const grant = useOsdkAction(grantTransmissionConsent);
-  const revoke = useOsdkAction(revokeTransmissionConsent);
-  const share = useOsdkAction(sharePerson);
-  const client = useOsdkClient();
+  const grant = useValidatedAction(useOsdkAction(grantTransmissionConsent));
+  const revoke = useValidatedAction(useOsdkAction(revokeTransmissionConsent));
+  const share = useValidatedAction(useOsdkAction(sharePerson));
   const [address, setAddress] = useState("");
-  const [step, setStep] = useState<"address" | "consent">("address");
   const [busy, setBusy] = useState(false);
   const valid = EMAIL_RE.test(address.trim());
   const confirm = async () => {
+    if (!valid) return;
     setBusy(true);
     const consentId = newId("consent");
     const recipient = address.trim();
     try {
-      await grant.applyAction({ consentId, actionScope: "share-person", recipientSetSha256: recipientSetDigest([recipient]), expiresAt: new Date(now().getTime() + 5 * 60_000).toISOString() } as never);
-      try {
-        await share.applyAction({ shareId: newId("share"), personId: person.personId, recipientAddress: recipient, consentId } as never);
-      } catch (err) {
-        await revoke.applyAction({ objectToModifyParameter: consentId } as never).catch(() => {});
-        throw err;
-      }
-      void client;
+      await shareThroughCanonicalConsent(person.personId, recipient, async ({ personId, recipientAddress }) => {
+        const granted = await grant.run({ consentId, actionScope: "share-person", recipientSetSha256: recipientSetDigest([recipientAddress]), expiresAt: new Date(now().getTime() + 5 * 60_000).toISOString() });
+        if (!granted) throw new Error("CONSENT_NOT_GRANTED");
+        const shared = await share.run({ shareId: newId("share"), personId, recipientAddress, consentId });
+        if (!shared) {
+          await revoke.run({ objectToModifyParameter: consentId });
+          throw new Error("SHARE_NOT_QUEUED");
+        }
+        return { ok: true };
+      });
       notify("共有待ちにしました。外部への送信がオンになると送られます。");
       onClose();
-    } catch (err) {
-      notify(errorText(err), "error");
+    } catch (error) {
+      if (String((error as Error)?.message ?? error) !== "CONSENT_NOT_GRANTED") notify(errorText(error), "error");
     } finally {
       setBusy(false);
     }
   };
-  if (step === "consent") {
-    return (
-      <Dialog
-        title="この連絡先を共有しますか？"
-        onClose={onClose}
-        actions={
-          <>
-            <button type="button" className="awai-button awai-button--text" onClick={onClose}>やめる</button>
-            <button type="button" className="awai-button awai-button--primary" disabled={busy} aria-busy={busy || undefined} onClick={() => void confirm()}>同意して共有</button>
-          </>
-        }
-      >
-        <p>「{person.displayName}」さんの連絡先を、次の相手に送ります。送ったあとは取り消せません。</p>
-        <ul className="o-recipients" aria-label="共有する相手"><li>{address.trim()}</li></ul>
-        <p className="awai-caption awai-muted">この同意はこの 1 回・この相手だけに使われ、5 分で切れます。いまこの端末は外部への送信がオフなので「共有待ち」として保存されます。</p>
-      </Dialog>
-    );
-  }
   return (
     <Dialog
       title="連絡先を共有"
@@ -453,7 +434,7 @@ export function ShareDialog({ person, onClose }: { person: PersonObj; onClose: (
       actions={
         <>
           <button type="button" className="awai-button awai-button--text" onClick={onClose}>やめる</button>
-          <button type="button" className="awai-button awai-button--primary" disabled={!valid} onClick={() => setStep("consent")}>次へ</button>
+          <button type="button" className="awai-button awai-button--primary" disabled={!valid || busy} aria-busy={busy || undefined} onClick={() => void confirm()}>共有を続ける</button>
         </>
       }
     >
@@ -461,6 +442,7 @@ export function ShareDialog({ person, onClose }: { person: PersonObj; onClose: (
         <label htmlFor="sh-to">共有する相手のメールアドレス</label>
         <input id="sh-to" className="o-input" type="email" inputMode="email" value={address} onChange={(e) => setAddress(e.target.value)} />
       </div>
+      <p className="awai-caption awai-muted">次の画面で、この端末の共有ランタイムが相手と内容を確認して同意を求めます。</p>
     </Dialog>
   );
 }

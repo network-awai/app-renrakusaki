@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { useOsdkAction, useOsdkObjects } from "@osdk/react";
 import { ContactGroup, GroupMembership, createContactGroup, deleteContactGroup, updateContactGroup } from "@renrakusaki/osdk";
-import { href, useRun, useServices } from "../app/services.tsx";
+import { href, useServices } from "../app/services.tsx";
+import { useValidatedAction } from "../app/useValidatedAction.ts";
 import { ConfirmDialog, Dialog } from "./Dialog.tsx";
 
 type Editing = { groupId?: string; name: string; description: string };
 
 export function GroupsView() {
   const { newId } = useServices();
-  const run = useRun();
   const { data: groups } = useOsdkObjects(ContactGroup, { orderBy: { name: "asc" } });
   const { data: memberships } = useOsdkObjects(GroupMembership, {});
-  const create = useOsdkAction(createContactGroup);
-  const update = useOsdkAction(updateContactGroup);
-  const remove = useOsdkAction(deleteContactGroup);
+  const create = useValidatedAction(useOsdkAction(createContactGroup));
+  const update = useValidatedAction(useOsdkAction(updateContactGroup));
+  const remove = useValidatedAction(useOsdkAction(deleteContactGroup));
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<{ groupId: string; name: string } | null>(null);
   const count = (gid: string) => (memberships ?? []).filter((m) => m.groupId === gid).length;
@@ -23,8 +23,8 @@ export function GroupsView() {
     const name = editing.name.trim();
     const description = editing.description.trim();
     const ok = editing.groupId
-      ? await run(() => update.applyAction({ objectToModifyParameter: editing.groupId!, name, ...(description ? { description } : {}) } as never), "グループを保存しました。")
-      : await run(() => create.applyAction({ groupId: newId("group"), name, kind: "user", ...(description ? { description } : {}) } as never), "グループを作りました。");
+      ? await update.run({ objectToModifyParameter: editing.groupId!, name, ...(description ? { description } : {}) }, "グループを保存しました。")
+      : await create.run({ groupId: newId("group"), name, kind: "user", ...(description ? { description } : {}) }, "グループを作りました。");
     if (ok) setEditing(null);
   };
 
@@ -75,7 +75,7 @@ export function GroupsView() {
           confirmLabel="削除"
           destructive
           onCancel={() => setDeleting(null)}
-          onConfirm={() => void run(() => remove.applyAction({ objectToDeleteParameter: deleting.groupId } as never), "グループを削除しました。").then(() => setDeleting(null))}
+          onConfirm={() => void remove.run({ objectToDeleteParameter: deleting.groupId }, "グループを削除しました。").then(() => setDeleting(null))}
         />
       )}
     </div>

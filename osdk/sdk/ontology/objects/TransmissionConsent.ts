@@ -1,7 +1,7 @@
 import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
-import type { ContactIdentity } from './ContactIdentity.js';
+import type { ContactShare } from './ContactShare.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -17,38 +17,25 @@ import type {
 
 export namespace TransmissionConsent {
   export type PropertyKeys =
-    | 'canonicalTargetId'
-    | 'consentScope'
-    | 'createdAt'
-    | 'egressPermitted'
-    | 'entityId'
-    | 'executionMode'
-    | 'expiresAt'
-    | 'governanceStatus'
-    | 'grantedAt'
-    | 'isRevoked'
-    | 'ontologyVerificationState'
-    | 'repositoryAnchorId'
-    | 'updatedAt'
-    | 'validationDigest';
+    'actionScope' | 'consentId' | 'createdAt' | 'expiresAt' | 'recipientSetSha256' | 'state' | 'updatedAt';
 
   export interface Links {
-    readonly consentSubject: $SingleLinkAccessor<ContactIdentity>;
+    readonly shares: ContactShare.ObjectSet;
   }
 
   export interface Props {
     /**
      *   property status: active
      *
-     *   display name: 'CanonicalTargetId'
+     *   display name: 'ActionScope'
      */
-    readonly canonicalTargetId: $PropType['string'] | undefined;
+    readonly actionScope: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'ConsentScope'
+     *   display name: 'ConsentId'
      */
-    readonly consentScope: $PropType['string'] | undefined;
+    readonly consentId: $PropType['string'];
     /**
      *   property status: active
      *
@@ -58,69 +45,27 @@ export namespace TransmissionConsent {
     /**
      *   property status: active
      *
-     *   display name: 'EgressPermitted'
-     */
-    readonly egressPermitted: $PropType['boolean'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'EntityId'
-     */
-    readonly entityId: $PropType['string'];
-    /**
-     *   property status: active
-     *
-     *   display name: 'ExecutionMode'
-     */
-    readonly executionMode: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
      *   display name: 'ExpiresAt'
      */
     readonly expiresAt: $PropType['timestamp'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'GovernanceStatus'
+     *   display name: 'RecipientSetSha256'
      */
-    readonly governanceStatus: $PropType['string'] | undefined;
+    readonly recipientSetSha256: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'GrantedAt'
+     *   display name: 'State'
      */
-    readonly grantedAt: $PropType['timestamp'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'IsRevoked'
-     */
-    readonly isRevoked: $PropType['boolean'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'OntologyVerificationState'
-     */
-    readonly ontologyVerificationState: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'RepositoryAnchorId'
-     */
-    readonly repositoryAnchorId: $PropType['string'] | undefined;
+    readonly state: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
      *   display name: 'UpdatedAt'
      */
     readonly updatedAt: $PropType['timestamp'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'ValidationDigest'
-     */
-    readonly validationDigest: $PropType['string'] | undefined;
   }
   export type StrictProps = Props;
 
@@ -142,16 +87,16 @@ export interface TransmissionConsent extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
   apiName: 'TransmissionConsent';
-  primaryKeyApiName: 'entityId';
+  primaryKeyApiName: 'consentId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
     objectSet: TransmissionConsent.ObjectSet;
     props: TransmissionConsent.Props;
     linksType: TransmissionConsent.Links;
     strictProps: TransmissionConsent.StrictProps;
-    requiredProps: 'entityId';
+    requiredProps: 'consentId';
     apiName: 'TransmissionConsent';
-    description: 'A consent record governing whether a contact identity permits data transmission to or from another party.';
+    description: "The user's explicit, single-use consent (KOTOBA-164) for one external transmission to an exact recipient set.";
     displayName: 'Transmission Consent';
     icon: {
       type: 'blueprint';
@@ -159,31 +104,27 @@ export interface TransmissionConsent extends $ObjectTypeDefinition {
       name: 'cube';
     };
     implements: [];
-    interfaceMap: {
-      'gov.DomainGovernedArtifact': {};
-    };
-    inverseInterfaceMap: {
-      'gov.DomainGovernedArtifact': {};
-    };
+    interfaceMap: {};
+    inverseInterfaceMap: {};
     links: {
-      consentSubject: $ObjectMetadata.Link<ContactIdentity, false>;
+      shares: $ObjectMetadata.Link<ContactShare, true>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'entityId';
+    primaryKeyApiName: 'consentId';
     primaryKeyType: 'string';
     properties: {
       /**
        *   property status: active
        *
-       *   display name: 'CanonicalTargetId'
+       *   display name: 'ActionScope'
        */
-      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
+      actionScope: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'ConsentScope'
+       *   display name: 'ConsentId'
        */
-      consentScope: $PropertyDef<'string', 'nullable', 'single'>;
+      consentId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -193,73 +134,31 @@ export interface TransmissionConsent extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'EgressPermitted'
-       */
-      egressPermitted: $PropertyDef<'boolean', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'EntityId'
-       */
-      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'ExecutionMode'
-       */
-      executionMode: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
        *   display name: 'ExpiresAt'
        */
       expiresAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'GovernanceStatus'
+       *   display name: 'RecipientSetSha256'
        */
-      governanceStatus: $PropertyDef<'string', 'nullable', 'single'>;
+      recipientSetSha256: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'GrantedAt'
+       *   display name: 'State'
        */
-      grantedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'IsRevoked'
-       */
-      isRevoked: $PropertyDef<'boolean', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'OntologyVerificationState'
-       */
-      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'RepositoryAnchorId'
-       */
-      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
+      state: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
        *   display name: 'UpdatedAt'
        */
       updatedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'ValidationDigest'
-       */
-      validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
     };
     rid: 'ri.TransmissionConsent';
     status: 'ACTIVE';
-    titleProperty: 'entityId';
+    titleProperty: 'consentId';
     type: 'object';
     visibility: undefined;
   };
@@ -269,7 +168,7 @@ export const TransmissionConsent = {
   type: 'object',
   apiName: 'TransmissionConsent',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'entityId',
+  primaryKeyApiName: 'consentId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
     rid: 'ri.TransmissionConsent',

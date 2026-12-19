@@ -12,7 +12,8 @@ import {
   revokeFollowRelationship,
   revokeTransmissionConsent,
 } from "@renrakusaki/osdk";
-import { fullDate, href, useRun, useServices } from "../app/services.tsx";
+import { fullDate, href, useServices } from "../app/services.tsx";
+import { useValidatedAction } from "../app/useValidatedAction.ts";
 import { SELF_IDENTITY_PREF } from "./PersonDetail.tsx";
 import { ConfirmDialog } from "./Dialog.tsx";
 
@@ -35,11 +36,10 @@ export function SettingsView() {
 
 function SelfIdentity() {
   const { prefs, newId, now } = useServices();
-  const run = useRun();
   const { data: identities } = useOsdkObjects(ContactIdentity, { orderBy: { handle: "asc" } });
   const { data: follows } = useOsdkObjects(FollowRelationship, {});
-  const create = useOsdkAction(createContactIdentity);
-  const remove = useOsdkAction(deleteContactIdentity);
+  const create = useValidatedAction(useOsdkAction(createContactIdentity));
+  const remove = useValidatedAction(useOsdkAction(deleteContactIdentity));
   const [self, setSelf] = useState(prefs.get(SELF_IDENTITY_PREF) ?? "");
   const [handle, setHandle] = useState("");
   const [deleting, setDeleting] = useState<{ entityId: string; handle: string } | null>(null);
@@ -47,13 +47,14 @@ function SelfIdentity() {
     prefs.set(SELF_IDENTITY_PREF, v);
     setSelf(v);
   };
-  const add = () =>
-    void run(async () => {
-      const entityId = newId("identity");
-      await create.applyAction({ entityId, handle: handle.trim().replace(/^@/, ""), registrationTimestamp: now().toISOString(), isActive: true } as never);
+  const add = async () => {
+    const entityId = newId("identity");
+    const ok = await create.run({ entityId, handle: handle.trim().replace(/^@/, ""), registrationTimestamp: now().toISOString(), isActive: true }, "自分の Awai ID を登録しました。");
+    if (ok) {
       choose(entityId);
       setHandle("");
-    }, "自分の Awai ID を登録しました。");
+    }
+  };
   const inUse = (id: string) => (follows ?? []).some((f) => f.sourceIdentityId === id || f.targetIdentityId === id);
   return (
     <section className="awai-card awai-stack" aria-labelledby="s-self">
@@ -70,7 +71,7 @@ function SelfIdentity() {
           <label htmlFor="s-handle">新しく登録するハンドル</label>
           <input id="s-handle" className="o-input" value={handle} onChange={(e) => setHandle(e.target.value)} />
         </div>
-        <button type="button" className="awai-button awai-button--tonal" disabled={!handle.trim()} onClick={add}>登録</button>
+        <button type="button" className="awai-button awai-button--tonal" disabled={!handle.trim()} onClick={() => void add()}>登録</button>
       </div>
       {(identities ?? []).length > 0 && (
         <ul className="o-plain" aria-label="登録されている Awai ID">
@@ -90,7 +91,7 @@ function SelfIdentity() {
           destructive
           onCancel={() => setDeleting(null)}
           onConfirm={() =>
-            void run(() => remove.applyAction({ objectToDeleteParameter: deleting.entityId } as never), "削除しました。").then((ok) => {
+            void remove.run({ objectToDeleteParameter: deleting.entityId }, "削除しました。").then((ok) => {
               if (ok && deleting.entityId === self) choose("");
               setDeleting(null);
             })
@@ -103,11 +104,10 @@ function SelfIdentity() {
 
 function Follows() {
   const { now } = useServices();
-  const run = useRun();
   const { data: follows } = useOsdkObjects(FollowRelationship, { orderBy: { establishedAt: "desc" } });
   const { data: identities } = useOsdkObjects(ContactIdentity, {});
-  const revoke = useOsdkAction(revokeFollowRelationship);
-  const remove = useOsdkAction(deleteFollowRelationship);
+  const revoke = useValidatedAction(useOsdkAction(revokeFollowRelationship));
+  const remove = useValidatedAction(useOsdkAction(deleteFollowRelationship));
   const handle = new Map((identities ?? []).map((i) => [i.entityId, `@${i.handle}`]));
   if (!follows?.length) return null;
   return (
@@ -123,8 +123,8 @@ function Follows() {
                 <span className="awai-caption awai-muted">{f.isRevoked ? `やめました（${fullDate(f.revokedAt)}）` : `${fullDate(f.establishedAt)} から`}</span>
               </span>
               <span className="o-row">
-                {!f.isRevoked && <button type="button" className="awai-button awai-button--text" aria-label={`${label} のフォローをやめる`} onClick={() => void run(() => revoke.applyAction({ objectToModifyParameter: f.relationshipId, revokedAt: now().toISOString() } as never), "フォローをやめました。")}>やめる</button>}
-                <button type="button" className="awai-button awai-button--text" aria-label={`${label} の記録を消す`} onClick={() => void run(() => remove.applyAction({ objectToDeleteParameter: f.relationshipId } as never), "記録を消しました。")}>記録を消す</button>
+                {!f.isRevoked && <button type="button" className="awai-button awai-button--text" aria-label={`${label} のフォローをやめる`} onClick={() => void revoke.run({ objectToModifyParameter: f.relationshipId, revokedAt: now().toISOString() }, "フォローをやめました。")}>やめる</button>}
+                <button type="button" className="awai-button awai-button--text" aria-label={`${label} の記録を消す`} onClick={() => void remove.run({ objectToDeleteParameter: f.relationshipId }, "記録を消しました。")}>記録を消す</button>
               </span>
             </li>
           );
@@ -135,9 +135,8 @@ function Follows() {
 }
 
 function Shares() {
-  const run = useRun();
   const { data: shares } = useOsdkObjects(ContactShare, { orderBy: { createdAt: "desc" } });
-  const revoke = useOsdkAction(revokeContactShare);
+  const revoke = useValidatedAction(useOsdkAction(revokeContactShare));
   if (!shares?.length) return null;
   return (
     <section className="awai-card" aria-labelledby="s-share">
@@ -149,7 +148,7 @@ function Shares() {
               <a className="o-block" href={href("person", String(s.personId))}>{s.recipientAddress}</a>
               <span className="awai-caption awai-muted">{s.state === "queued" ? "共有待ち" : "取り消し済み"}・{fullDate(s.createdAt)}</span>
             </span>
-            {s.state === "queued" && <button type="button" className="awai-button awai-button--text" aria-label={`${s.recipientAddress} への共有を取り消す`} onClick={() => void run(() => revoke.applyAction({ objectToModifyParameter: s.shareId } as never), "共有を取り消しました。")}>取り消す</button>}
+            {s.state === "queued" && <button type="button" className="awai-button awai-button--text" aria-label={`${s.recipientAddress} への共有を取り消す`} onClick={() => void revoke.run({ objectToModifyParameter: s.shareId }, "共有を取り消しました。")}>取り消す</button>}
           </li>
         ))}
       </ul>
@@ -158,9 +157,8 @@ function Shares() {
 }
 
 function Consents() {
-  const run = useRun();
   const { data: consents } = useOsdkObjects(TransmissionConsent, { orderBy: { createdAt: "desc" } });
-  const revoke = useOsdkAction(revokeTransmissionConsent);
+  const revoke = useValidatedAction(useOsdkAction(revokeTransmissionConsent));
   return (
     <section className="awai-card" aria-labelledby="s-consent">
       <h2 id="s-consent" className="awai-heading">送信の同意</h2>
@@ -174,7 +172,7 @@ function Consents() {
                 <span className="o-block">連絡先の共有・{CONSENT_STATE[String(c.state)] ?? c.state}</span>
                 <span className="awai-caption awai-muted">期限 {fullDate(c.expiresAt)}</span>
               </span>
-              {c.state === "granted" && <button type="button" className="awai-button awai-button--text" aria-label="この同意を取り消す" onClick={() => void run(() => revoke.applyAction({ objectToModifyParameter: c.consentId } as never), "同意を取り消しました。")}>取り消す</button>}
+              {c.state === "granted" && <button type="button" className="awai-button awai-button--text" aria-label="この同意を取り消す" onClick={() => void revoke.run({ objectToModifyParameter: c.consentId }, "同意を取り消しました。")}>取り消す</button>}
             </li>
           ))}
         </ul>
