@@ -6,16 +6,10 @@
   (:schema-version "kotoba/oac/v1")
   (:authority "network-awai/app-renrakusaki")
   (:imports ["lang/ontology-as-code.kotoba" "west-manifest/docs/process-cycle/ontology/oac/governance-core.kotoba"])
-  (:md-count 2)
+  (:md-count 1)
   (:full-text-held false)
 
   (instance :gov/DocumentationArtifact :md/doc-1
-    (:md/path "docs/contacts-surface-aiueos-dapp.md")
-    (:md/role :doc)
-    (:md/bytes 2308)
-    (:md/sha256 "07eec035c7216bd90e4e97e3123df09a574f3fe3d0234bc7efc96dd8d97a0027"))
-
-  (instance :gov/DocumentationArtifact :md/doc-2
     (:md/path "docs/ui-osdk.md")
     (:md/role :doc)
     (:md/bytes 3288)
