@@ -13,22 +13,24 @@
     "osdk:install": "pnpm --dir osdk install --frozen-lockfile",
     "check:osdk": "pnpm --dir osdk run check",
     "build:sdk": "pnpm --dir osdk run build-sdk",
-    "typecheck:app": "tsc -p tsconfig.app.json",
     "test:unit": "vitest run",
     "check": "pnpm run check:osdk && pnpm run typecheck:app && pnpm run test:unit",
     "tauri": "tauri",
     "build:android": "pnpm run build && tauri android build --apk --target aarch64",
-    "build:android:vm": "pnpm run build && tauri android build --debug --apk --target x86_64"
+    "build:android:vm": "pnpm run build && tauri android build --debug --apk --target x86_64",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
     "@noble/hashes": "1.8.0",
-    "@osdk/api": "2.96.0",
-    "@osdk/client": "2.96.0",
+    "@osdk/api": "2.101.0",
+    "@osdk/client": "2.101.0",
     "@osdk/foundry.admin": "2.94.0",
     "@osdk/foundry.core": "2.94.0",
-    "@osdk/react": "2.96.0",
+    "@osdk/react": "2.101.0",
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "@awai/ui": "file:./vendor/awai-ui",
+    "@osdk/react-components": "0.75.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "3.0.0-alpha.6",

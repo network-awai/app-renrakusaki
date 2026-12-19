@@ -1,21 +1,11 @@
 import type { Client } from "@osdk/client";
 import { OsdkProvider } from "@osdk/react";
-import { ServicesProvider, type Services } from "./app/services.tsx";
-import { ContactsApp } from "./components/ContactsApp.tsx";
+import { OsdkThemeProvider } from "@osdk/react-components/experimental/theme";
+import { bind_native } from "@awai/ui/react";
+import { useEffect } from "react";
+import { RenrakusakiScreen } from "./RenrakusakiScreen.js";
+import { AwaiProvider } from "./awai-osdk/osdk.js";
+import type { LocalOsdkEngine } from "./osdk/generatedEngine.js";
+export interface AppProps { client: Client; engine: LocalOsdkEngine; me?: string }
+export function App({ client, engine, me = "local-user" }: AppProps) { useEffect(() => bind_native(document.documentElement), []); return <OsdkThemeProvider defaultTheme="system"><OsdkProvider client={client}><AwaiProvider client={client} engine={engine} me={me}><RenrakusakiScreen /></AwaiProvider></OsdkProvider></OsdkThemeProvider>; }
 
-export interface AppProps {
-  readonly client: Client;
-  readonly services: Services;
-}
-
-export function App({ client, services }: AppProps) {
-  return (
-    <OsdkProvider client={client}>
-      <ServicesProvider services={services}>
-        <div className="awai-ui o-root">
-          <ContactsApp />
-        </div>
-      </ServicesProvider>
-    </OsdkProvider>
-  );
-}
