@@ -2,14 +2,18 @@
 // The app never constructs a second data model: screens use @osdk/react hooks over
 // this generated client, and every mutation is routed through generated actions.
 import { createClient, type Client } from "@osdk/client";
-import metadata from "../../osdk/ontology-metadata.json";
+import metadata from "../../osdk/ontology-metadata.json" with { type: "json" };
 
 export const LOCAL_ORIGIN = "https://ontology.awai.local";
 type Json = Record<string, unknown>;
 type Meta = {
   ontology: { apiName: string; rid: string };
   objectTypes: Record<string, { objectType: { primaryKey: string; properties: Record<string, unknown> } }>;
-  actionTypes: Record<string, { parameters: Record<string, { type: string; required?: boolean }>; objectType?: { apiName?: string } }>;
+  actionTypes: Record<string, {
+    parameters: Record<string, { type: string; required?: boolean }>;
+    objectType?: { apiName?: string };
+    operations?: Array<{ objectTypeApiName?: string; type?: string }>;
+  }>;
 };
 
 const meta = metadata as unknown as Meta;
@@ -81,6 +85,18 @@ export class LocalOsdkEngine {
   isEmpty(): boolean { return Object.values(this.objects).every((store) => Object.keys(store).length === 0); }
   onChange(): () => void { return () => undefined; }
   list(type: string): Json[] { return Object.values(this.objects[type] ?? {}); }
+  hostWrite(type: string, primaryKey: string, row: Json): void {
+    this.objects[type] ??= {};
+    this.objects[type]![primaryKey] = { ...row, __apiName: type, __primaryKey: primaryKey };
+    this.persist();
+  }
+  hostRun(name: string, params: Readonly<Record<string, unknown>>) {
+    const apiName = actionName(name);
+    const definition = meta.actionTypes[apiName];
+    if (!definition) return { ok: false, failures: [`unknown action ${name}`] };
+    const result = this.apply(apiName, { parameters: { ...params }, options: { mode: "VALIDATE_AND_EXECUTE" } });
+    return result.ok ? { ok: true, result: undefined } : { ok: false, failures: [`action ${name} failed`] };
+  }
   private persist(): void {
     this.storage?.setItem(this.storageKey, JSON.stringify({ schema: "awai.ontology.snapshot.v1", objects: this.objects }));
   }
@@ -99,7 +115,7 @@ export class LocalOsdkEngine {
     const validation = { result: "VALID", submissionCriteria: [], parameters: {} };
     this.auditLog.push({ path: `actions/${apiName}/apply`, method: "POST", mode, actionApiName: apiName, result: "VALID" });
     if (mode === "VALIDATE_ONLY") return json({ validation });
-    const type = String(definition.objectType?.apiName ?? "");
+    const type = String(definition.objectType?.apiName ?? definition.operations?.[0]?.objectTypeApiName ?? "");
     const primaryKey = meta.objectTypes[type]?.objectType.primaryKey ?? "id";
     const key = String(parameters[primaryKey] ?? parameters.objectToModifyParameter ?? parameters.objectToDeleteParameter ?? `${apiName}-${Date.now()}`);
     if (apiName.includes("revoke") || apiName.includes("delete") || apiName.includes("cancel") || apiName.includes("close") || apiName.includes("clear")) {
@@ -118,7 +134,7 @@ export class LocalOsdkEngine {
     if (query === "unreadCount") return json({ value: this.list("MailThread").length });
     return json({ value: [] });
   }
-  readonly fetch: typeof fetch = async (input, init) => {
+  fetch: typeof fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), LOCAL_ORIGIN);
     if (url.origin !== LOCAL_ORIGIN) return notFound();
     const method = (input instanceof Request ? input.method : init?.method ?? "GET").toUpperCase();

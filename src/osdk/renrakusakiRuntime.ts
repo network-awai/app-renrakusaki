@@ -3,7 +3,7 @@
 import { QUERY_IMPLS } from "../../osdk/functions.mts";
 import { recipientSetDigest } from "../../osdk/oac-kit.mts";
 import { USER_MODEL } from "../../osdk/user-model.mts";
-import metadata from "../../osdk/ontology-metadata.json";
+import metadata from "../../osdk/ontology-metadata.json" with { type: "json" };
 import { ContentStore } from "./contentStore.ts";
 import { LocalOntologyEngine, type StorageLike } from "./localOntologyEngine.ts";
 
