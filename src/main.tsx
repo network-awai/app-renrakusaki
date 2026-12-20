@@ -44,10 +44,14 @@ if (mcp) {
     const data = first.data ?? {};
     for (const objectName of Object.keys(data)) for (const row of data[objectName] ?? []) engine.hostWrite(objectName, String(row.entityId ?? ""), row);
     let revision = first.revision;
-    const save = async () => {
-      const next = Object.fromEntries(Object.keys(data).map((objectName) => [objectName, engine.list(objectName)]));
-      const saved = await tool("renrakusaki_put_state", { expectedRevision: revision, data: next });
-      revision = saved.revision;
+    let saving = Promise.resolve();
+    const save = () => {
+      saving = saving.then(async () => {
+        const next = Object.fromEntries(Object.keys(data).map((objectName) => [objectName, engine.list(objectName)]));
+        const saved = await tool("renrakusaki_put_state", { expectedRevision: revision, data: next });
+        revision = saved.revision;
+      }).catch(() => {});
+      return saving;
     };
     const originalHostRun = engine.hostRun.bind(engine);
     engine.hostRun = ((name: string, params: Readonly<Record<string, unknown>>) => {
@@ -59,7 +63,11 @@ if (mcp) {
     engine.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const response = await originalFetch(input, init);
       const url = new URL(input instanceof Request ? input.url : String(input));
-      if (response.ok && url.pathname.includes("/actions/") && (input instanceof Request ? input.method : init?.method ?? "GET") === "POST") void save().catch(() => {});
+      const method = (input instanceof Request ? input.method : init?.method ?? "GET").toUpperCase();
+      if (response.ok && url.pathname.includes("/actions/") && method === "POST") {
+        const body = input instanceof Request ? await input.clone().text() : typeof init?.body === "string" ? init.body : "";
+        if (body.includes("VALIDATE_AND_EXECUTE")) void save();
+      }
       return response;
     }) as typeof fetch;
     renderApp();
