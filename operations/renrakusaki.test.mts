@@ -65,6 +65,8 @@ test("the screen module embeds the real app body and the MCP bridge uses app-onl
   assert.match(main, /renrakusaki_get_state/);
   assert.match(main, /renrakusaki_put_state/);
   assert.match(main, /engine\.hostRun =/);
+  assert.match(main, /body\.includes\("VALIDATE_AND_EXECUTE"\)/);
+  assert.match(main, /saving = saving\.then/);
 });
 
 test("the module loads, reads objects, and writes through the generated action path", async () => {
