@@ -141,3 +141,10 @@ html, body { margin: 0; background: var(--awai-background, #fff); }
 .o-detail-block { border-block-end: 1px solid var(--awai-color-outline, #ccc); padding-block-end: var(--awai-space-3, 12px); }
 .o-pre { white-space: pre-wrap; }
 @media (max-width: 480px) { .o-detail-row { grid-template-columns: 1fr; } }
+
+/* Keep the shared Awai search control finger-sized and the OSDK screen readable at desktop widths. */
+.renrakusakiscreen-shell .awai-search { padding-block: 6px; }
+.renrakusakiscreen-shell .awai-search input { min-block-size: 44px; }
+@media (min-width: 60rem) {
+  .renrakusakiscreen-shell { max-inline-size: 960px; margin-inline: auto; }
+}
