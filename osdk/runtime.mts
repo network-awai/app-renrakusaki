@@ -15,9 +15,23 @@ import {
   type ActionApiName,
   type ExecutionMode,
 } from "./constants.mts";
+import { createUserRuntime, type UserRuntimeOptions } from "./oac-kit.mts";
+import { runQuery } from "./functions.mts";
+import { USER_MODEL } from "./user-model.mts";
 import { $Actions, $Interfaces, $Objects, $ontologyRid } from "./sdk/dist/index.js";
 
 const osdkDir = import.meta.dirname;
+
+/** User-data runtime (contacts): kit-driven create / modify / delete with fail-closed validation. Restored AWAI-4516 S5. */
+export function createContactsRuntime(options?: UserRuntimeOptions) {
+  const runtime = createUserRuntime(USER_MODEL, options);
+  return {
+    ...runtime,
+    ontologyRid: $ontologyRid,
+    query: (apiName: string, params: Readonly<Record<string, unknown>>) => runQuery(runtime, apiName, params),
+  };
+}
+
 const SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{16,}\b/,
   /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{20,}\b/,
