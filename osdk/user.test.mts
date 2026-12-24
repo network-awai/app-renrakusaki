@@ -69,6 +69,22 @@ const ACTION_CASES: Record<string, () => void> = {
     assert.equal(rt.view.get("Person", "p-bob")?.jobTitle, "Engineer");
     rejects(rt, "update-person", { personId: "p-missing", jobTitle: "x" }, /OBJECT_NOT_FOUND/);
     rejects(rt, "update-person", { personId: "p-bob", isStarred: "yes" }, /TYPE_MISMATCH/);
+
+    ok(rt, "update-person", { personId: "p-bob", photoFileId: "file-2" });
+    assert.equal(rt.view.get("Person", "p-bob")?.photoFileId, "file-2");
+    rejects(rt, "update-person", { personId: "p-bob", photoFileId: "nope" }, /DANGLING_REFERENCE.*hozon\.File/);
+    assert.equal(rt.view.get("Person", "p-bob")?.photoFileId, "file-2");
+    rejects(rt, "update-person", { personId: "p-bob", photoFileId: "" }, /INVALID_PHOTO_FILE_ID/);
+    rejects(rt, "update-person", { personId: "p-bob", photoFileId: "../bad" }, /DANGLING_REFERENCE|INVALID_PHOTO_FILE_ID/);
+    ok(rt, "update-person", { personId: "p-bob", photoFileId: null });
+    assert.equal(rt.view.get("Person", "p-bob")?.photoFileId, null);
+
+    const rtClosed = createContactsRuntime({ clock: () => NOW, resolveExternal: () => false });
+    ok(rtClosed, "create-person", { personId: "p-closed", displayName: "Closed Bridge" });
+    rejects(rtClosed, "update-person", { personId: "p-closed", photoFileId: "file-1" }, /DANGLING_REFERENCE.*hozon\.File/);
+    rtClosed.stores.Person["p-closed"].photoFileId = "file-legacy";
+    ok(rtClosed, "update-person", { personId: "p-closed", photoFileId: null });
+    assert.equal(rtClosed.view.get("Person", "p-closed")?.photoFileId, null);
   },
   "delete-person": () => {
     const rt = world();

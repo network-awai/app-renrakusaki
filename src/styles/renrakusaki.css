@@ -65,6 +65,7 @@ html, body { margin: 0; background: var(--awai-background, #fff); }
 .o-avatar {
   display: inline-grid; place-items: center; inline-size: 40px; block-size: 40px; flex-shrink: 0;
   border-radius: 50%; background: var(--awai-container); color: var(--awai-onContainer); font-weight: 600;
+  overflow: hidden;
 }
 .o-thread-main { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; flex: 1; }
 .o-thread-top { display: flex; justify-content: space-between; gap: 8px; }
@@ -148,3 +149,10 @@ html, body { margin: 0; background: var(--awai-background, #fff); }
 @media (min-width: 60rem) {
   .renrakusakiscreen-shell { max-inline-size: 960px; margin-inline: auto; }
 }
+
+/* Contacts photo picker (AWAI-4516 S4) */
+.o-avatar-img { inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.o-photo-picker { display: grid; justify-items: center; gap: var(--awai-space-2, 8px); text-align: center; }
+.o-photo-picker-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--awai-space-2, 8px); }
+.o-photo-picker-status { margin: 0; color: var(--awai-muted); font-size: .875rem; }
+.o-photo-picker-error { margin: 0; color: var(--awai-error); font-size: .875rem; }

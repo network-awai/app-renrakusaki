@@ -265,6 +265,16 @@ export const LINKS: readonly LinkSpec[] = [
 // Validation rules
 // ---------------------------------------------------------------------------
 const CHILD_TYPES = ["EmailAddress", "PhoneNumber", "PostalAddress", "GroupMembership", "ContactShare"] as const;
+const SAFE_EXTERNAL_ID = /^[A-Za-z0-9._:@-]{1,160}$/;
+
+function validPhotoFileId(ctx: ActionContext): string[] {
+  const photoFileId = ctx.params.photoFileId;
+  if (photoFileId === undefined || photoFileId === null) return [];
+  if (typeof photoFileId !== "string" || !SAFE_EXTERNAL_ID.test(photoFileId)) {
+    return ['INVALID_PHOTO_FILE_ID: "photoFileId" must be a valid hozon.File primary key or null'];
+  }
+  return [];
+}
 
 function activePerson(ctx: ActionContext, personId: unknown, field = "personId"): string[] {
   const p = ctx.store.get("Person", String(personId ?? ""));
@@ -340,8 +350,9 @@ const crud = (
 export const ACTIONS: readonly ActionSpec[] = [
   ...crud("Person", "person", {
     createSet: { state: "active" },
+    createRule: (ctx) => validPhotoFileId(ctx),
     updatable: ["displayName", "givenName", "familyName", "nickname", "organizationId", "jobTitle", "identityId", "photoFileId", "notesCid", "isStarred"],
-    updateRule: (ctx) => activePerson(ctx, ctx.params.personId),
+    updateRule: (ctx) => [...activePerson(ctx, ctx.params.personId), ...validPhotoFileId(ctx)],
     deleteRule: (ctx) => {
       const pid = ctx.params.personId;
       const n = CHILD_TYPES.reduce((acc, t) => acc + ctx.store.list(t).filter((r) => r.personId === pid).length, 0);
