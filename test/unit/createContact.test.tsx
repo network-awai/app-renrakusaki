@@ -7,10 +7,11 @@ import { LocalOsdkEngine } from "../../src/osdk/generatedEngine.js";
 
 afterEach(cleanup);
 const WAIT = { timeout: 8000 };
+const KEY = "contacts";
 const user = userEvent.setup();
 
-function memoryStorage() {
-  const map = new Map<string, string>();
+function memoryStorage(initial?: string) {
+  const map = new Map<string, string>(initial === undefined ? [] : [[KEY, initial]]);
   const storage = {
     full: false,
     getItem: (key: string) => map.get(key) ?? null,
@@ -22,7 +23,7 @@ function memoryStorage() {
   return storage;
 }
 async function start(storage: ReturnType<typeof memoryStorage>, state: "empty" | "ready") {
-  const engine = new LocalOsdkEngine({ storage, storageKey: "contacts" });
+  const engine = new LocalOsdkEngine({ storage, storageKey: KEY });
   render(<App client={engine.createOsdkClient()} engine={engine} />);
   await screen.findByText(state, {}, WAIT);
   return engine;
@@ -72,6 +73,17 @@ describe("creating a contact (AWAI-4687)", () => {
     await user.click(within(dialog).getByRole("button", { name: "連絡先を保存する" }));
     await closed();
     expect(engine.list("ContactIdentity").map((row) => row.displayName)).toEqual(["青木はな"]);
+  });
+
+  it("does not overwrite stored contacts it could not read", async () => {
+    const storage = memoryStorage('{"objects":{"ContactIdentity"');
+    const engine = await start(storage, "empty");
+    const dialog = await openDialog();
+    await user.type(within(dialog).getByRole("textbox"), "青木はな");
+    await user.click(within(dialog).getByRole("button", { name: "連絡先を保存する" }));
+    expect(await within(dialog).findByRole("alert", {}, WAIT)).toHaveTextContent("保存できませんでした。");
+    expect(storage.getItem(KEY)).toBe('{"objects":{"ContactIdentity"');
+    expect(engine.list("ContactIdentity")).toEqual([]);
   });
 
   it("clears a search that would hide the new contact", async () => {
