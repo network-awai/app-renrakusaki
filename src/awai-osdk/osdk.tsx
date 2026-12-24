@@ -19,7 +19,7 @@ export function useAction(def: Parameters<typeof useOsdkAction>[0]) {
   const run = useCallback(async (params: Record<string, unknown>, done?: string): Promise<boolean> => {
     try {
       const validation = await action.validateAction(params as never);
-      if (!validation || (validation as { result?: string }).result !== "VALID") throw new Error("VALIDATE_ONLY did not return a VALID receipt");
+      if (!validation || (validation as { result?: string }).result !== "VALID") throw Object.assign(new Error("VALIDATE_ONLY did not return a VALID receipt"), { validation });
       await action.applyAction(params as never);
       if (done) notify(done);
       return true;

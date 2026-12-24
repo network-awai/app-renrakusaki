@@ -37,17 +37,17 @@
       "tier": "main",
       "install": [
         "pnpm install --frozen-lockfile",
-        "pnpm run build && pnpm exec env CI=true tauri android build --debug --apk --target x86_64"
+        "pnpm run build && pnpm exec env CI=true tauri android build --apk --target aarch64 --target x86_64"
       ],
       "steps": [
         {
-          "id": "debug-apk",
-          "run": "pnpm run build && pnpm exec env CI=true tauri android build --debug --apk --target x86_64",
-          "timeoutSec": 1800
+          "id": "release-apk",
+          "run": "pnpm run build && pnpm exec env CI=true tauri android build --apk --target aarch64 --target x86_64 && mkdir -p release-apk && cp src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk release-apk/awai-renrakusaki-unsigned.apk",
+          "timeoutSec": 2700
         }
       ],
       "artifacts": [
-        "src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk"
+        "release-apk/awai-renrakusaki-unsigned.apk"
       ]
     }
   ]
