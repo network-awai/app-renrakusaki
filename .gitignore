@@ -11,3 +11,4 @@ src-tauri/gen/android/app/src/main/jniLibs/
 src-tauri/gen/android/tauri.settings.gradle
 src-tauri/gen/android/tauri.build.gradle.kts
 src-tauri/gen/android/local.properties
+src-tauri/awai-journal/target/

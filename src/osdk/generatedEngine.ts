@@ -58,12 +58,23 @@ const actionName = (name: string) => {
 };
 
 const SNAPSHOT_SCHEMA = "awai.ontology.snapshot.v1";
+const JOURNAL_SCHEMA = "awai.ontology-journal.v1";
+/** First entry of a journal that took over the snapshot of an older version. */
+const IMPORT_SNAPSHOT = "import-snapshot";
+type JournalEntry = { a: string; p: Json; t: string };
+export interface EngineConfig {
+  storage?: { getItem(key: string): string | null; setItem(key: string, value: string): void };
+  storageKey: string;
+  /** Resolves once the journal is on disk. With it, `storage` holds the journal of actions instead of a snapshot (AWAI-4391). */
+  saveDurably?: (journal: string) => Promise<void>;
+  now?: () => string;
+}
+const journalText = (entries: readonly JournalEntry[]) => JSON.stringify({ schema: JOURNAL_SCHEMA, entries });
 export const STORED_DATA_UNREADABLE = "保存内容を読めないため、保存していません。元のデータはそのまま残っています。";
 const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The stored objects by type and primary key. Throws when the text is anything else, so it is never taken for empty data. */
-function parseSnapshot(raw: string): Record<string, Record<string, Json>> {
-  const parsed: unknown = JSON.parse(raw);
+function parseSnapshot(parsed: unknown): Record<string, Record<string, Json>> {
   if (!isRecord(parsed) || parsed.schema !== SNAPSHOT_SCHEMA || !isRecord(parsed.objects)) throw new Error("not a snapshot");
   return Object.fromEntries(Object.entries(parsed.objects).map(([type, stored]) => {
     if (!isRecord(stored) && !Array.isArray(stored)) throw new Error("not a snapshot");
@@ -75,6 +86,16 @@ function parseSnapshot(raw: string): Record<string, Record<string, Json>> {
   }));
 }
 
+/** The journal that starts with this snapshot, or null when the text is not a snapshot. */
+export function journalOfSnapshot(raw: string, at: string): string | null {
+  try {
+    return journalText([{ a: IMPORT_SNAPSHOT, p: { schema: SNAPSHOT_SCHEMA, objects: parseSnapshot(JSON.parse(raw)) }, t: at }]);
+  } catch {
+    return null;
+  }
+}
+const notStored = () => json({ errorCode: "INVALID_ARGUMENT", errorName: "NotStored", parameters: {} }, 400);
+
 export class LocalOsdkEngine {
   readonly ontologyRid = meta.ontology.rid;
   readonly auditLog: Array<{ path: string; method: string; mode?: string; actionApiName?: string; result?: string }> = [];
@@ -84,7 +105,11 @@ export class LocalOsdkEngine {
   private readonly storageKey: string;
   private readonly now: () => string;
 
-  constructor(options: { storage?: { getItem(key: string): string | null; setItem(key: string, value: string): void }; storageKey: string; now?: () => string }) {
+  private readonly saveDurably?: EngineConfig["saveDurably"];
+  private readonly journal: JournalEntry[] = [];
+
+  constructor(options: EngineConfig) {
+    this.saveDurably = options.saveDurably;
     this.storage = options.storage;
     this.storageKey = options.storageKey;
     this.now = options.now ?? (() => new Date().toISOString());
@@ -92,8 +117,10 @@ export class LocalOsdkEngine {
     const raw = this.storage?.getItem(this.storageKey);
     if (raw) {
       try {
-        Object.assign(this.objects, parseSnapshot(raw));
+        if (this.saveDurably) this.replay(raw);
+        else Object.assign(this.objects, parseSnapshot(JSON.parse(raw)));
       } catch {
+        for (const type of Object.keys(this.objects)) delete this.objects[type]; // no half of it either
         unreadable = { code: "ONTOLOGY_JOURNAL_UNREADABLE" };
       }
     }
@@ -116,7 +143,40 @@ export class LocalOsdkEngine {
     const result = this.apply(apiName, { parameters: { ...params }, options: { mode: "VALIDATE_AND_EXECUTE" } });
     return result.ok && this.auditLog.at(-1)?.result === "VALID" ? { ok: true, result: undefined } : { ok: false, failures: [`action ${name} failed`] };
   }
+  private replay(raw: string): void {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || parsed.schema !== JOURNAL_SCHEMA || !Array.isArray(parsed.entries)) throw new Error("not a journal");
+    for (const entry of parsed.entries as JournalEntry[]) {
+      if (entry.a === IMPORT_SNAPSHOT) Object.assign(this.objects, parseSnapshot(entry.p));
+      else if (!isRecord(entry.p) || !this.apply(entry.a, { parameters: entry.p }, entry).ok || this.auditLog.at(-1)?.result !== "VALID") throw new Error("not a journal of this app");
+      this.journal.push(entry);
+    }
+    this.auditLog.length = 0;
+  }
+  private commits: Promise<unknown> = Promise.resolve();
+  /** An action of the person: on disk before anything changes here, one at a time. A failed write changes nothing. */
+  private commit(name: string, body: Json): Promise<Response> {
+    const { saveDurably } = this;
+    if (!saveDurably || (body.options as Json | undefined)?.mode === "VALIDATE_ONLY") return Promise.resolve(this.apply(name, body));
+    const run = this.commits.then(async () => {
+      const checked = this.apply(name, { ...body, options: { mode: "VALIDATE_ONLY" } });
+      if (!checked.ok || this.auditLog.at(-1)?.result !== "VALID") return checked;
+      const entry: JournalEntry = { a: actionName(name), p: (body.parameters ?? {}) as Json, t: this.now() };
+      const text = journalText([...this.journal, entry]);
+      try {
+        await saveDurably(text);
+      } catch {
+        return notStored();
+      }
+      this.journal.push(entry);
+      this.storage?.setItem(this.storageKey, text);
+      return this.apply(name, body, entry);
+    });
+    this.commits = run.catch(() => undefined);
+    return run;
+  }
   private persist(): void {
+    if (this.saveDurably) throw new Error("the journal is written by commit()");
     if (this.journalUnreadable) throw new Error(this.journalUnreadable.code); // Writing now would replace the data we could not read.
     this.storage?.setItem(this.storageKey, JSON.stringify({ schema: SNAPSHOT_SCHEMA, objects: this.objects }));
   }
@@ -126,7 +186,8 @@ export class LocalOsdkEngine {
     if (includeRid) out.__rid = `ri.awai.local.object.${type}.${out.__primaryKey}`;
     return out;
   }
-  private apply(name: string, body: Json): Response {
+  /** `journaled`: the action is in the journal already, so nothing is written. */
+  private apply(name: string, body: Json, journaled?: JournalEntry): Response {
     const apiName = actionName(name);
     const definition = meta.actionTypes[apiName];
     if (!definition) return notFound("ActionTypeNotFound");
@@ -142,7 +203,7 @@ export class LocalOsdkEngine {
     if (mode === "VALIDATE_ONLY") return json({ validation });
     const type = String(definition.objectType?.apiName ?? definition.operations?.[0]?.objectTypeApiName ?? "");
     const primaryKey = meta.objectTypes[type]?.objectType.primaryKey ?? "id";
-    const key = String(parameters[primaryKey] ?? parameters.objectToModifyParameter ?? parameters.objectToDeleteParameter ?? `${apiName}-${Date.now()}`);
+    const key = String(parameters[primaryKey] ?? parameters.objectToModifyParameter ?? parameters.objectToDeleteParameter ?? `${apiName}-${journaled?.t ?? this.now()}`);
     const before = this.objects[type]?.[key];
     if (apiName.includes("revoke") || apiName.includes("delete") || apiName.includes("cancel") || apiName.includes("close") || apiName.includes("clear")) {
       delete this.objects[type]?.[key];
@@ -151,12 +212,12 @@ export class LocalOsdkEngine {
       this.objects[type]![key] = { ...(this.objects[type]![key] ?? {}), ...parameters, [primaryKey]: key, __apiName: type, __primaryKey: key };
     }
     try {
-      this.persist();
+      if (!journaled) this.persist();
     } catch {
       // Not stored: show what storage still holds, so a retry does not leave two copies.
       if (before) this.objects[type]![key] = before;
       else delete this.objects[type]?.[key];
-      return json({ errorCode: "INVALID_ARGUMENT", errorName: "NotStored", parameters: {} }, 400);
+      return notStored();
     }
     return json({ validation, edits: { type: "edits", edits: [{ type: "modifyObject", objectType: type, primaryKey: key }], addedObjectCount: 0, modifiedObjectsCount: 1, deletedObjectsCount: 0, addedLinksCount: 0, deletedLinksCount: 0, editedObjectTypes: [type] } });
   }
@@ -202,7 +263,7 @@ export class LocalOsdkEngine {
       const page = rows.slice(offset, offset + size);
       return json({ data: page.map((row) => this.wire(result.type, row, body.excludeRid !== true)), nextPageToken: offset + page.length < rows.length ? String(offset + page.length) : undefined, totalCount: String(rows.length) });
     }
-    if (method === "POST" && seg[0] === "actions" && seg[2] === "apply") return this.apply(seg[1]!, body);
+    if (method === "POST" && seg[0] === "actions" && seg[2] === "apply") return this.commit(seg[1]!, body);
     if (method === "POST" && seg[0] === "queries" && seg[2] === "execute") return this.execute(seg[1]!, body);
     return notFound();
   };

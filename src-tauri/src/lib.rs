@@ -63,6 +63,22 @@ async fn awai_launch_target(_app: tauri::AppHandle) -> Result<Option<serde_json:
     Ok(None)
 }
 
+fn journal_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    use tauri::Manager;
+    Ok(app.path().app_data_dir().map_err(|_| "journal-io-failed")?.join("journal"))
+}
+
+#[tauri::command]
+async fn awai_journal_read(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    awai_journal::read(&journal_dir(&app)?)
+}
+
+/// Returns only after the journal is on disk (AWAI-4391).
+#[tauri::command]
+async fn awai_journal_write(app: tauri::AppHandle, journal: String) -> Result<(), String> {
+    awai_journal::write(&journal_dir(&app)?, &journal)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -80,7 +96,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![awai_host_info, awai_open_app, awai_launch_target])
+        .invoke_handler(tauri::generate_handler![awai_host_info, awai_open_app, awai_launch_target, awai_journal_read, awai_journal_write])
         .run(tauri::generate_context!())
         .expect("Renrakusaki initialization failed");
 }

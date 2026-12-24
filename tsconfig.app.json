@@ -6,5 +6,5 @@
     "types": ["node", "vitest/globals", "@testing-library/jest-dom"],
     "paths": { "@renrakusaki/osdk": ["./osdk/sdk/index.ts"], "@awai/ui/react": ["./vendor/awai-ui/react/index.d.ts"] }
   },
-  "include": ["src/App.tsx", "src/main.tsx", "src/RenrakusakiScreen.tsx", "src/RenrakusakiScreen.stories.tsx", "src/RenrakusakiScreenStateCard.stories.tsx", "src/awai-osdk/osdk.tsx", "src/osdk/generatedEngine.ts", "src/osdk/hozonPhotoBridge.ts", "src/components/PersonPhotoPicker.tsx", "test/unit/RenrakusakiScreen.test.tsx", "test/unit/createContact.test.tsx", "test/unit/PersonPhotoPicker.test.tsx", "src/styles/*.css"]
+  "include": ["src/App.tsx", "src/main.tsx", "src/RenrakusakiScreen.tsx", "src/RenrakusakiScreen.stories.tsx", "src/RenrakusakiScreenStateCard.stories.tsx", "src/awai-osdk/*.ts", "src/awai-osdk/osdk.tsx", "src/osdk/generatedEngine.ts", "src/osdk/hozonPhotoBridge.ts", "src/components/PersonPhotoPicker.tsx", "test/unit/RenrakusakiScreen.test.tsx", "test/unit/createContact.test.tsx", "test/unit/journal.test.tsx", "test/unit/PersonPhotoPicker.test.tsx", "src/styles/*.css"]
 }

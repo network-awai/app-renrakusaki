@@ -33,6 +33,20 @@
       ]
     },
     {
+      "id": "journal",
+      "workdir": "src-tauri/awai-journal",
+      "install": [
+        "cargo fetch --locked"
+      ],
+      "steps": [
+        {
+          "id": "cargo-test",
+          "run": "cargo test --locked --offline",
+          "timeoutSec": 600
+        }
+      ]
+    },
+    {
       "id": "apk",
       "tier": "main",
       "install": [
