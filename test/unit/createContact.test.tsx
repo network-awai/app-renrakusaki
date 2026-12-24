@@ -22,7 +22,7 @@ function memoryStorage(initial?: string) {
   };
   return storage;
 }
-async function start(storage: ReturnType<typeof memoryStorage>, state: "empty" | "ready") {
+async function start(storage: ReturnType<typeof memoryStorage>, state: "empty" | "ready" | "error") {
   const engine = new LocalOsdkEngine({ storage, storageKey: KEY });
   render(<App client={engine.createOsdkClient()} engine={engine} />);
   await screen.findByText(state, {}, WAIT);
@@ -35,6 +35,14 @@ async function openDialog() {
 const list = () => within(screen.getByRole("heading", { name: "連絡先一覧" }).parentElement!);
 const search = () => document.querySelector<HTMLInputElement>("#app-search")!;
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), WAIT);
+
+const UNREADABLE = [
+  '{"objects":{"ContactIdentity"',
+  '{"schema":"awai.ontology.snapshot.v2","objects":{}}',
+  '{"schema":"awai.ontology.snapshot.v1","items":[]}',
+  '{"schema":"awai.ontology.snapshot.v1","objects":{"ContactIdentity":{"c1":"text"}}}',
+  "[]",
+];
 
 describe("creating a contact (AWAI-4687)", () => {
   it("stores the typed name, shows it in the list and keeps it for the next start", async () => {
@@ -75,14 +83,17 @@ describe("creating a contact (AWAI-4687)", () => {
     expect(engine.list("ContactIdentity").map((row) => row.displayName)).toEqual(["青木はな"]);
   });
 
-  it("does not overwrite stored contacts it could not read", async () => {
-    const storage = memoryStorage('{"objects":{"ContactIdentity"');
-    const engine = await start(storage, "empty");
+  it.each(UNREADABLE)("says that stored contacts could not be read and keeps them: %s", async (stored) => {
+    const storage = memoryStorage(stored);
+    const engine = await start(storage, "error");
+    expect(screen.getByRole("alert")).toHaveTextContent("保存内容を読めません。元のデータは保持し、上書きを停止しました。");
+    expect(screen.queryByText("連絡先はまだありません。")).toBeNull();
     const dialog = await openDialog();
     await user.type(within(dialog).getByRole("textbox"), "青木はな");
     await user.click(within(dialog).getByRole("button", { name: "連絡先を保存する" }));
-    expect(await within(dialog).findByRole("alert", {}, WAIT)).toHaveTextContent("保存できませんでした。");
-    expect(storage.getItem(KEY)).toBe('{"objects":{"ContactIdentity"');
+    expect(await within(dialog).findByRole("alert", {}, WAIT)).toHaveTextContent("保存内容を読めないため、保存していません。");
+    expect(within(dialog).getByRole("textbox")).toHaveValue("青木はな");
+    expect(storage.getItem(KEY)).toBe(stored);
     expect(engine.list("ContactIdentity")).toEqual([]);
   });
 
