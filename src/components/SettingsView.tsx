@@ -13,7 +13,7 @@ import {
   revokeTransmissionConsent,
 } from "@renrakusaki/osdk";
 import { fullDate, href, useRun, useServices } from "../app/services.tsx";
-import { SELF_IDENTITY_PREF } from "./PersonDetail.tsx";
+import { SELF_IDENTITY_PREF, SHARE_STATE } from "./PersonDetail.tsx";
 import { ConfirmDialog } from "./Dialog.tsx";
 
 const CONSENT_STATE: Record<string, string> = { granted: "使えます", used: "使いました", revoked: "取り消しました" };
@@ -147,7 +147,7 @@ function Shares() {
           <li key={s.shareId} className="o-row-item">
             <span>
               <a className="o-block" href={href("person", String(s.personId))}>{s.recipientAddress}</a>
-              <span className="awai-caption awai-muted">{s.state === "queued" ? "共有待ち" : "取り消し済み"}・{fullDate(s.createdAt)}</span>
+              <span className="awai-caption awai-muted">{SHARE_STATE[s.state ?? ""] ?? "状態不明"}・{fullDate(s.createdAt)}</span>
             </span>
             {s.state === "queued" && <button type="button" className="awai-button awai-button--text" aria-label={`${s.recipientAddress} への共有を取り消す`} onClick={() => void run(() => revoke.applyAction({ objectToModifyParameter: s.shareId } as never), "共有を取り消しました。")}>取り消す</button>}
           </li>

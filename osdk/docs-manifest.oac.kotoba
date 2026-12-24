@@ -12,7 +12,7 @@
   (instance :gov/DocumentationArtifact :md/doc-1
     (:md/path "docs/ui-osdk.md")
     (:md/role :doc)
-    (:md/bytes 3288)
-    (:md/sha256 "72507b986884b962a300442b96cc21da823b3bc4bf579e69341935b077d6690a"))
+    (:md/bytes 4710)
+    (:md/sha256 "dfa3c917c3a5ccca6b22d6313faaa2ca03f4b5cec337f39680166ffdab277a0f"))
 
 )

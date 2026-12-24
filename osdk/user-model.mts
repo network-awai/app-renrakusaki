@@ -11,6 +11,7 @@ import {
   type QuerySpec,
   type UserModel,
 } from "./oac-kit.mts";
+import { shareIdempotencyKey } from "./outbox.mts";
 
 const id = { kind: "string", required: true } as const;
 const created = { kind: "timestamp", system: true } as const;
@@ -21,7 +22,8 @@ export const PHONE_LABELS = ["mobile", "home", "work", "other"] as const;
 export const PERSON_STATES = ["active", "merged", "trashed"] as const;
 export const GROUP_KINDS = ["system", "user"] as const;
 export const CONSENT_STATES = ["granted", "used", "revoked"] as const;
-export const SHARE_STATES = ["queued", "revoked"] as const;
+/** sending / delivered / expired are written only by the host outbox (outbox.mts), never by a user action. */
+export const SHARE_STATES = ["queued", "sending", "delivered", "expired", "revoked"] as const;
 
 export const OBJECTS: readonly ObjectSpec[] = [
   {
@@ -216,6 +218,7 @@ export const OBJECTS: readonly ObjectSpec[] = [
       recipientAddress: { kind: "string", required: true, format: "email" },
       consentId: { kind: "string", required: true, ref: "TransmissionConsent" },
       state: { kind: "string", enum: SHARE_STATES, system: true },
+      idempotencyKey: { kind: "string", format: "sha256", system: true, description: "Deterministic per shareId; the host transport dedupes on it." },
       createdAt: created,
       updatedAt: updated,
     },
@@ -527,6 +530,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     kind: "create",
     objectType: "ContactShare",
     set: { state: "queued" },
+    derive: (ctx) => ({ idempotencyKey: shareIdempotencyKey(String(ctx.params.shareId)) }),
     externalTransmission: { recipientParams: ["recipientAddress"], reversible: false, personalData: true },
     rule: (ctx) => activePerson(ctx, ctx.params.personId),
   },
