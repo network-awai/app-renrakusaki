@@ -98,6 +98,7 @@ export class LocalOsdkEngine {
     return result.ok ? { ok: true, result: undefined } : { ok: false, failures: [`action ${name} failed`] };
   }
   private persist(): void {
+    if (this.loadError) throw new Error(this.loadError); // Writing now would replace the data we could not read.
     this.storage?.setItem(this.storageKey, JSON.stringify({ schema: "awai.ontology.snapshot.v1", objects: this.objects }));
   }
   private wire(type: string, row: Json, includeRid: boolean): Json {
