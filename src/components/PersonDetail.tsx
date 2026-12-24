@@ -38,6 +38,7 @@ import { ConfirmDialog, Dialog } from "./Dialog.tsx";
 
 export const SELF_IDENTITY_PREF = "network.awai.renrakusaki.self-identity";
 const LABELS: Record<string, string> = { home: "自宅", work: "仕事", other: "その他", mobile: "携帯" };
+export const SHARE_STATE: Record<string, string> = { queued: "共有待ち", sending: "送信を確認できていません", delivered: "送信済み", expired: "同意の期限切れ（送っていません）", revoked: "取り消し済み" };
 type PersonObj = Osdk.Instance<Person>;
 
 export function PersonDetail({ personId }: { personId: string }) {
@@ -386,7 +387,7 @@ function SharesSection({ personId }: { personId: string }) {
       <ul className="o-plain">
         {shares.map((s) => (
           <li key={s.shareId} className="o-row-item">
-            <span>{s.recipientAddress}<span className="awai-caption awai-muted o-block">{s.state === "queued" ? "共有待ち（外部への送信がオンになると送られます）" : "取り消し済み"}</span></span>
+            <span>{s.recipientAddress}<span className="awai-caption awai-muted o-block">{s.state === "queued" ? "共有待ち（同意の期限内に外部への送信がオンになると送られます）" : SHARE_STATE[s.state ?? ""] ?? "状態不明"}</span></span>
             {s.state === "queued" && <button type="button" className="awai-button awai-button--text" aria-label={`${s.recipientAddress} への共有を取り消す`} onClick={() => void run(() => revoke.applyAction({ objectToModifyParameter: s.shareId } as never), "共有を取り消しました。")}>取り消す</button>}
           </li>
         ))}

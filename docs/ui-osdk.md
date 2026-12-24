@@ -27,6 +27,21 @@ Function は 4/4、Action は 33/33。
 
 `share-person` は外部への送信にあたる。相手のメールアドレスを入れたあと同意画面を出し、`grant-transmission-consent`（相手 1 人、5 分有効）→ `share-person` の順に呼ぶ。失敗したら同意を取り消す。この端末は外部への送信がオフなので、共有は「共有待ち」として残り、あとから取り消せる。
 
+### 送信待ちの受け渡し（outbox, AWAI-4516 S9）
+
+`osdk/outbox.mts` の `flushOutbox` が、共有待ちをホストの transport に 1 件につき最大 1 回だけ渡す。この repo は transport を持たず、画面からも呼ばない。
+
+- `egressPermitted: true` と transport の両方がそろわないかぎり、何も送らず、何も書き換えない。
+- 送る直前に取り消し・同意の期限・相手の一致・連絡先の状態を確かめ直す。期限切れは `expired` にして送らない。同意は 5 分なので、それより長く待った共有は送られず、あらためて同意がいる。
+- `sending` を保存してから渡す。結果がわからないときは `sending` のまま残し、送り直さない。`delivered` は transport が引き受けたという意味で、相手に届いた証明ではない。
+
+ほかの repo に必要なもの（未実装の依存）:
+
+| repo | 役割 |
+|---|---|
+| `network-awai/app-otegami` | メールの outbox。`personId` からカードを作り、`recipientAddress` に送る。`idempotencyKey` で重複を除き、待たせるなら `consentExpiresAt` を確かめ直す |
+| `network-awai/awai-os` | ホストの transport。外部送信のスイッチを持ち、`egressPermitted` と `ShareTransport` を渡して `flushOutbox` を呼ぶ。1 つの保存領域につき flush するホストは 1 つ |
+
 ## ほかのアプリへ（Awai Shell host v1）
 
 画面は埋め込まない。Android intent `network.awai.intent.action.OPEN_OBJECT` で相手のアプリを開く。
