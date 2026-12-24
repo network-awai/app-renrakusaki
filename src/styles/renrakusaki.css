@@ -156,3 +156,4 @@ html, body { margin: 0; background: var(--awai-background, #fff); }
 .o-photo-picker-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--awai-space-2, 8px); }
 .o-photo-picker-status { margin: 0; color: var(--awai-muted); font-size: .875rem; }
 .o-photo-picker-error { margin: 0; color: var(--awai-error); font-size: .875rem; }
+.renrakusakiscreen-shell .app-list button[aria-current="page"] { background: var(--awai-container); color: var(--awai-onContainer); }

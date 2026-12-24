@@ -25,7 +25,7 @@ function memoryStorage(initial?: string) {
 async function start(storage: ReturnType<typeof memoryStorage>, state: "empty" | "ready" | "error") {
   const engine = new LocalOsdkEngine({ storage, storageKey: KEY });
   render(<App client={engine.createOsdkClient()} engine={engine} />);
-  await screen.findByText(state, {}, WAIT);
+  await waitFor(() => expect(document.querySelector(`[data-state="${state}"]`)).toBeTruthy(), WAIT);
   return engine;
 }
 async function openDialog() {
