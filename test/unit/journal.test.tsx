@@ -42,7 +42,7 @@ const restart = async (d: Device) => new LocalOsdkEngine({ storageKey: JOURNAL_K
 async function start(d: Device, state: "empty" | "ready" | "error") {
   const engine = await restart(d);
   render(<App client={engine.createOsdkClient()} engine={engine} />);
-  await screen.findByText(state, {}, WAIT);
+  await waitFor(() => expect(document.querySelector(`[data-state="${state}"]`)).toBeTruthy(), WAIT);
   return engine;
 }
 async function save() {
