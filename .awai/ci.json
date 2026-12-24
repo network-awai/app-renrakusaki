@@ -17,6 +17,22 @@
       ]
     },
     {
+      "id": "ui",
+      "install": [
+        "pnpm install --frozen-lockfile"
+      ],
+      "steps": [
+        {
+          "id": "typecheck",
+          "run": "pnpm run typecheck"
+        },
+        {
+          "id": "test",
+          "run": "pnpm run test:unit"
+        }
+      ]
+    },
+    {
       "id": "apk",
       "tier": "main",
       "install": [
