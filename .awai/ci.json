@@ -21,12 +21,12 @@
       "tier": "main",
       "install": [
         "pnpm install --frozen-lockfile",
-        "pnpm run build && pnpm exec tauri android build --debug --apk --target x86_64"
+        "pnpm run build && pnpm exec env CI=true tauri android build --debug --apk --target x86_64"
       ],
       "steps": [
         {
           "id": "debug-apk",
-          "run": "pnpm run build && pnpm exec tauri android build --debug --apk --target x86_64",
+          "run": "pnpm run build && pnpm exec env CI=true tauri android build --debug --apk --target x86_64",
           "timeoutSec": 1800
         }
       ],
